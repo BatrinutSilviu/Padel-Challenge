@@ -1,4 +1,5 @@
 import { PrivacyPage } from "./components/PrivacyPage";
+import { DeclarationPage, TermsPage } from "./components/LegalPages";
 import { Routes, Route, Navigate } from "react-router-dom";
 import { HomePage } from "./components/HomePage";
 import { DivisionPage } from "./components/DivisionPage";
@@ -32,6 +33,8 @@ export default function App() {
             <Route path="/live" element={<LatestLiveBoard />} />
             <Route path="/player/:id" element={<PlayerPage />} />
             <Route path="/privacy" element={<PrivacyPage />} />
+            <Route path="/terms" element={<TermsPage />} />
+            <Route path="/declaration" element={<DeclarationPage />} />
             <Route path="/login" element={<LoginPage />} />
             <Route path="/signup" element={<SignupPage />} />
             <Route path="/confirm-email" element={<ConfirmEmailPage />} />

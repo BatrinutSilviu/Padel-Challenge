@@ -8,6 +8,7 @@ import { AccountStatusNotice } from "./auth/AccountStatus";
 import { toast } from "sonner";
 import { PayTo } from "./PaymentAccounts";
 import { PrivacyConsent } from "./PrivacyPage";
+import { DeclarationConsent } from "./LegalPages";
 import { PlayerPicker } from "./PlayerPicker";
 import { cleanPlayerName, playerNameError } from "../lib/playerName";
 import { useLevelRules } from "../lib/levels";
@@ -21,6 +22,9 @@ export function TournamentSignup({ tournament }: { tournament: TournamentData })
     // Accounts made before sign-up asked for it agree to the privacy policy once, here.
     const needsConsent = !!account && !account.privacyConsentAt;
     const [consent, setConsent] = useState(false);
+    // The terms and self-declaration tick, asked at every sign-up, and for a partner typed in by name.
+    const [declared, setDeclared] = useState(false);
+    const [partnerDeclared, setPartnerDeclared] = useState(false);
     const utils = trpc.useUtils();
     const [error, setError] = useState("");
     const [partnerId, setPartnerId] = useState("");
@@ -40,7 +44,7 @@ export function TournamentSignup({ tournament }: { tournament: TournamentData })
     const payNow = tournament.advanceFee ?? tournament.entryFee;
     const join = trpc.tournament.join.useMutation({
         onSuccess: r => {
-            setPartnerId(""); setPartnerName(""); refresh();
+            setPartnerId(""); setPartnerName(""); setDeclared(false); setPartnerDeclared(false); refresh();
             if (r.partnerRequestId) toast.info("Your partner got an invitation — they join the list with you when they accept.");
             toast.success(payNow !== null
                 ? `You're on the waiting list — pay the ${payNow} lei ${tournament.advanceFee !== null ? "advance" : "entry fee"} to confirm your spot.`
@@ -197,7 +201,7 @@ export function TournamentSignup({ tournament }: { tournament: TournamentData })
                                                 <span className="text-xs text-muted shrink-0">new player</span>
                                                 <button
                                                     type="button"
-                                                    onClick={() => setPartnerName("")}
+                                                    onClick={() => { setPartnerName(""); setPartnerDeclared(false); }}
                                                     aria-label="Remove partner"
                                                     className="ml-auto -my-2 -mr-2 p-2 text-muted hover:text-red-500 shrink-0"
                                                 >
@@ -212,7 +216,7 @@ export function TournamentSignup({ tournament }: { tournament: TournamentData })
                                                 excludeIds={new Set([...signedUpIds, ...(playerId ? [playerId] : [])])}
                                                 placeholder="Sign up with a friend"
                                                 allowAdd={false}
-                                                onAddName={name => { setPartnerId(""); setPartnerName(name); }}
+                                                onAddName={name => { setPartnerId(""); setPartnerName(name); setPartnerDeclared(false); }}
                                             />
                                         )}
                                     </div>
@@ -230,6 +234,13 @@ export function TournamentSignup({ tournament }: { tournament: TournamentData })
                             {needsConsent && tournament.registrationOpen && (
                                 <PrivacyConsent checked={consent} onChange={setConsent} />
                             )}
+                            {tournament.registrationOpen && (
+                                <DeclarationConsent
+                                    checked={declared}
+                                    onChange={setDeclared}
+                                    partner={partnerName && !partnerNameError ? { name: cleanPlayerName(partnerName), checked: partnerDeclared, onChange: setPartnerDeclared } : undefined}
+                                />
+                            )}
                             <button
                                 onClick={async () => {
                                     if (needsConsent) {
@@ -237,10 +248,11 @@ export function TournamentSignup({ tournament }: { tournament: TournamentData })
                                     }
                                     join.mutate({
                                         id: tournament.id,
-                                        ...(partnerId ? { partnerId } : partnerName ? { partnerName: cleanPlayerName(partnerName) } : {}),
+                                        ...(partnerId ? { partnerId } : partnerName ? { partnerName: cleanPlayerName(partnerName), partnerDeclaration: partnerDeclared } : {}),
+                                        declaration: declared,
                                     });
                                 }}
-                                disabled={busy || acceptPrivacy.isPending || !tournament.registrationOpen || !!partnerNameError || (needsConsent && !consent)}
+                                disabled={busy || acceptPrivacy.isPending || !tournament.registrationOpen || !!partnerNameError || (needsConsent && !consent) || !declared || (!!partnerName && !partnerDeclared)}
                                 className="w-full sm:w-auto bg-[#FF4200] text-white rounded-xl px-5 py-3 text-sm font-bold hover:bg-[#CC3500] disabled:opacity-40 disabled:hover:bg-[#FF4200] transition-colors"
                             >
                                 {join.isPending
@@ -477,13 +489,16 @@ function Invitations({ tournamentId, invitations, onChange, onError }: {
         onSuccess: r => { onChange(); if (r.paired) toast.success("You're signed up as a team — pay to confirm your spot."); },
         onError: e => onError(e.message),
     });
+    // Accepting signs me up, so it needs the terms and self-declaration tick (declining doesn't).
+    const [declared, setDeclared] = useState(false);
     return (
         <div className="space-y-2">
+            <DeclarationConsent checked={declared} onChange={setDeclared} />
             {invitations.map(p => (
                 <div key={p.playerId} className="flex flex-col sm:flex-row sm:items-center gap-2 rounded-xl border border-[#FF4200]/40 bg-[#FF4200]/5 px-3 py-3">
                     <p className="text-sm text-ink flex-1 min-w-0"><span className="font-bold">{p.player.name}</span> invited you to play together</p>
                     <div className="flex gap-2 shrink-0">
-                        <button onClick={() => answer.mutate({ id: tournamentId, fromPlayerId: p.playerId, accept: true })} disabled={answer.isPending}
+                        <button onClick={() => answer.mutate({ id: tournamentId, fromPlayerId: p.playerId, accept: true, declaration: declared })} disabled={answer.isPending || !declared}
                             className="flex-1 sm:flex-none text-sm font-bold px-4 py-2.5 rounded-xl bg-[#FF4200] text-white hover:bg-[#CC3500] disabled:opacity-50">Accept & sign up</button>
                         <button onClick={() => answer.mutate({ id: tournamentId, fromPlayerId: p.playerId, accept: false })} disabled={answer.isPending}
                             className="flex-1 sm:flex-none text-sm font-bold px-4 py-2.5 rounded-xl border border-line bg-surface text-muted disabled:opacity-50">Decline</button>

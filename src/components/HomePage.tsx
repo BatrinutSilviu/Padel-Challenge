@@ -93,8 +93,10 @@ export function HomePage() {
 
                 <div className="mt-6 space-y-3">
                     <SupportContact />
-                    <p className="text-center text-xs text-muted">
-                        <Link to="/privacy" className="hover:text-[#FF4200]">Politica de confidențialitate (GDPR)</Link>
+                    <p className="text-center text-xs text-muted flex flex-wrap justify-center gap-x-4 gap-y-1">
+                        <Link to="/terms" className="py-2 hover:text-[#FF4200]">Termeni și condiții</Link>
+                        <Link to="/declaration" className="py-2 hover:text-[#FF4200]">Declarație pe proprie răspundere</Link>
+                        <Link to="/privacy" className="py-2 hover:text-[#FF4200]">Politica de confidențialitate (GDPR)</Link>
                     </p>
                 </div>
             </main>

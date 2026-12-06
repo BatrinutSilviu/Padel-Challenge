@@ -39,7 +39,7 @@ export function PrivacyPage() {
                         <li><b>Date pe care alegi să le completezi:</b> numărul de telefon, când și unde preferi să joci și o notă — folosite pentru programarea meciurilor din ligă.</li>
                         <li><b>Mesajele din chatul turneelor:</b> ce scrii în chatul unui turneu la care ești înscris. Le văd doar jucătorii înscriși la acel turneu și organizatorii; chatul se închide la o zi după turneu.</li>
                         <li><b>Plăți:</b> doar dacă ai achitat taxa sau avansul (confirmarea locului). Plata se face direct în contul nostru; aplicația nu vede și nu păstrează datele cardului sau ale contului tău bancar.</li>
-                        <li><b>Acordul tău:</b> data la care ai acceptat această politică.</li>
+                        <li><b>Acordul tău:</b> data la care ai acceptat această politică și, la fiecare înscriere, data la care ai bifat termenii și declarația pe proprie răspundere.</li>
                     </ul>
 
                     <h2 className={h2}>De ce și pe ce bază</h2>

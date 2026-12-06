@@ -7,6 +7,7 @@ import { divisionLabel, DIVISION_BADGES } from "../../lib/divisions";
 import { useLevelRules } from "../../lib/levels";
 import { ChatIcon, ClockIcon, PinIcon } from "../ui/icons";
 import { ChatUnreadBadge, OpenMatchChat } from "../TournamentChat";
+import { DeclarationConsent } from "../LegalPages";
 
 // Open matches (backend routers/openMatch): a player sets up a match — location, time, a level
 // or a coefficient range — and others in the range join until there are four. The players in
@@ -87,8 +88,12 @@ function OpenMatchCard({ match: m, loggedIn, isAdmin, chatOpen }: { match: OpenM
         return () => clearTimeout(id);
     }, [chatOpen]);
     const [error, setError] = useState("");
+    // Joining asks for the terms and self-declaration tick first: Join opens it, then confirm.
+    const [joining, setJoining] = useState(false);
+    const [declared, setDeclared] = useState(false);
     const opts = { onSuccess: () => { setError(""); void utils.openMatch.list.invalidate(); }, onError: (e: { message: string }) => setError(e.message) };
-    const join = trpc.openMatch.join.useMutation(opts);
+    // A fresh tick for every join: reset once in, so leaving and joining again asks again.
+    const join = trpc.openMatch.join.useMutation({ ...opts, onSuccess: () => { opts.onSuccess(); setJoining(false); setDeclared(false); } });
     const leave = trpc.openMatch.leave.useMutation(opts);
     const cancel = trpc.openMatch.cancel.useMutation(opts);
     const adminCancel = trpc.openMatch.adminCancel.useMutation(opts);
@@ -159,13 +164,33 @@ function OpenMatchCard({ match: m, loggedIn, isAdmin, chatOpen }: { match: OpenM
                         m.cannotJoin ? (
                             <span className="text-xs text-muted">{m.cannotJoin}</span>
                         ) : (
-                            <button
-                                onClick={() => join.mutate({ id: m.id })}
-                                disabled={busy}
-                                className="px-4 py-2 rounded-lg bg-[#FF4200] text-white text-sm font-semibold hover:bg-[#CC3500] disabled:opacity-40"
-                            >
-                                Join
-                            </button>
+                            joining ? (
+                                <div className="w-full space-y-2">
+                                    <DeclarationConsent checked={declared} onChange={setDeclared} />
+                                    <div className="flex flex-wrap gap-2">
+                                        <button
+                                            onClick={() => join.mutate({ id: m.id, declaration: declared })}
+                                            disabled={busy || !declared}
+                                            className="px-4 py-2.5 rounded-lg bg-[#FF4200] text-white text-sm font-semibold hover:bg-[#CC3500] disabled:opacity-40"
+                                        >
+                                            {join.isPending ? "Joining…" : "Confirm & join"}
+                                        </button>
+                                        <button
+                                            onClick={() => { setJoining(false); setDeclared(false); }}
+                                            className="px-4 py-2.5 rounded-lg border border-gray-300 text-sm font-semibold text-ink"
+                                        >
+                                            Cancel
+                                        </button>
+                                    </div>
+                                </div>
+                            ) : (
+                                <button
+                                    onClick={() => setJoining(true)}
+                                    className="px-4 py-2 rounded-lg bg-[#FF4200] text-white text-sm font-semibold hover:bg-[#CC3500] disabled:opacity-40"
+                                >
+                                    Join
+                                </button>
+                            )
                         )
                     )}
                     {m.joined && !m.mine && !m.started && (
@@ -242,6 +267,8 @@ function CreateOpenMatch({ onDone }: { onDone: () => void }) {
     const [max, setMax] = useState("");
     const [note, setNote] = useState("");
     const [error, setError] = useState("");
+    // The creator plays in the match, so they tick the terms and self-declaration too.
+    const [declared, setDeclared] = useState(false);
 
     const myDivision = players?.find(p => p.id === playerId)?.division;
     const chosenLevel = level === "" ? (myDivision ? String(myDivision) : "4") : level;
@@ -261,9 +288,9 @@ function CreateOpenMatch({ onDone }: { onDone: () => void }) {
         if (chosenLevel === "custom") {
             const lo = Number(min), hi = Number(max);
             if (min === "" || max === "" || isNaN(lo) || isNaN(hi)) return setError("Give the lowest and the highest coefficient.");
-            create.mutate({ venue, playersNeeded: needed, startsAt, durationMinutes: duration, division: null, minCoefficient: lo, maxCoefficient: hi, note: note || undefined });
+            create.mutate({ venue, playersNeeded: needed, startsAt, durationMinutes: duration, division: null, minCoefficient: lo, maxCoefficient: hi, note: note || undefined, declaration: declared });
         } else {
-            create.mutate({ venue, playersNeeded: needed, startsAt, durationMinutes: duration, division: Number(chosenLevel), note: note || undefined });
+            create.mutate({ venue, playersNeeded: needed, startsAt, durationMinutes: duration, division: Number(chosenLevel), note: note || undefined, declaration: declared });
         }
     }
 
@@ -331,9 +358,10 @@ function CreateOpenMatch({ onDone }: { onDone: () => void }) {
                     <textarea rows={2} maxLength={300} value={note} onChange={e => setNote(e.target.value)} placeholder="Court 3 is booked, we split the cost" className={input} />
                 </label>
             </div>
+            <DeclarationConsent checked={declared} onChange={setDeclared} />
             {error && <p className="text-sm text-red-600">{error}</p>}
             <div className="flex flex-wrap gap-2">
-                <button type="submit" disabled={create.isPending} className="px-4 py-2.5 rounded-lg bg-[#FF4200] text-white text-sm font-semibold hover:bg-[#CC3500] disabled:opacity-40">
+                <button type="submit" disabled={create.isPending || !declared} className="px-4 py-2.5 rounded-lg bg-[#FF4200] text-white text-sm font-semibold hover:bg-[#CC3500] disabled:opacity-40">
                     {create.isPending ? "Setting up…" : "Set up the match"}
                 </button>
                 <button type="button" onClick={onDone} className="px-4 py-2.5 rounded-lg border border-gray-300 text-sm font-semibold text-ink">
