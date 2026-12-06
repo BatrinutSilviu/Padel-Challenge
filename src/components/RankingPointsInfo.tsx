@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { divisionLabel } from "../lib/divisions";
 import { tierLabel } from "../lib/league";
 import { POINTS_FORMAT_LABELS, useLevelRules } from "../lib/levels";
+import { LOCALE } from "../lib/dates";
 
 // Ranking points (backend lib/rankingPoints): every format has a fixed table of points per
 // place, times the level's multiplier. Points from lower levels count less once a player
@@ -176,8 +177,8 @@ export function RankingBreakdown({ awards, byLevel, total, currentDivision }: {
                                 <div className="flex-1 min-w-0">
                                     <p className="text-sm font-semibold text-ink truncate">{a.name}</p>
                                     <p className="text-xs text-muted">
-                                        {new Date(a.date).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}
-                                        {" · expires "}{new Date(new Date(a.date).getTime() + 365 * 86_400_000).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}
+                                        {new Date(a.date).toLocaleDateString(LOCALE, { day: "numeric", month: "short", year: "numeric" })}
+                                        {" · expires "}{new Date(new Date(a.date).getTime() + 365 * 86_400_000).toLocaleDateString(LOCALE, { day: "numeric", month: "short", year: "numeric" })}
                                         {" · "}#{a.place} of {a.kind === "LEAGUE" ? `group ${a.groupName} (${a.fieldSize / 2} teams)` : `${a.fieldSize} players`}
                                         {" · "}{a.kind === "LEAGUE" ? tierLabel(a.tierLevel!) : `${divisionLabel(a.division!)} · ${POINTS_FORMAT_LABELS[a.format] ?? a.format}`}
                                     </p>

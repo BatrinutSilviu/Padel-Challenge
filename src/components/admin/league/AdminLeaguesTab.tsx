@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { trpc } from "../../../trpc";
+import { LOCALE } from "../../../lib/dates";
 
 // The next Monday on or after today, as YYYY-MM-DD — leagues run Monday to Sunday.
 function nextMonday(): string {
@@ -61,7 +62,7 @@ export function AdminLeaguesTab() {
                         <div className="min-w-0">
                             <p className="font-medium text-gray-800 truncate">{l.name}</p>
                             <p className="text-xs text-gray-500">
-                                From {new Date(l.startDate).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" })} · {l._count.teams} teams · {l._count.tiers} tier{l._count.tiers > 1 ? "s" : ""}
+                                From {new Date(l.startDate).toLocaleDateString(LOCALE, { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" })} · {l._count.teams} teams · {l._count.tiers} tier{l._count.tiers > 1 ? "s" : ""}
                             </p>
                         </div>
                         <span className={`text-xs font-semibold px-2 py-1 rounded-full ${l.status === "DRAFT" ? "bg-gray-100 text-gray-600" : l.status === "IN_PROGRESS" ? "bg-[#FF4200]/10 text-[#FF4200]" : "bg-emerald-50 text-emerald-600"}`}>

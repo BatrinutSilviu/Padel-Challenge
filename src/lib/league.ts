@@ -4,6 +4,7 @@
 // tiebreak at 6-6, star point at deuce.
 import type { RouterOutputs as Outputs } from "../backendRouter";
 import { checkMastersScore } from "./masters";
+import { LOCALE } from "./dates";
 
 export type League = Outputs["league"]["getById"];
 export type LeagueTier = League["tiers"][number];
@@ -75,7 +76,7 @@ export function weekRange(startDate: string | Date, week: number): { from: Date;
 export function formatWeekRange(startDate: string | Date, week: number): string {
     const { from, to } = weekRange(startDate, week);
     const opts: Intl.DateTimeFormatOptions = { day: "numeric", month: "short", timeZone: "UTC" };
-    return `${from.toLocaleDateString("en-GB", opts)} – ${to.toLocaleDateString("en-GB", opts)}`;
+    return `${from.toLocaleDateString(LOCALE, opts)} – ${to.toLocaleDateString(LOCALE, opts)}`;
 }
 
 // How many weeks the season has: the week of its last match.
@@ -83,12 +84,12 @@ export function leagueWeeks(league: League): number {
     return Math.max(0, ...league.matches.map(m => m.week ?? 0));
 }
 
-// "2 Nov – 6 Dec 2026", from the Monday of week 1 to the Sunday of the last week.
+// "2 nov. – 6 dec. 2026", from the Monday of week 1 to the Sunday of the last week.
 export function formatSeasonRange(startDate: string | Date, weeks: number): string {
     const { from } = weekRange(startDate, 1);
     const { to } = weekRange(startDate, Math.max(weeks, 1));
     const day: Intl.DateTimeFormatOptions = { day: "numeric", month: "short", timeZone: "UTC" };
-    return `${from.toLocaleDateString("en-GB", day)} – ${to.toLocaleDateString("en-GB", { ...day, year: "numeric" })}`;
+    return `${from.toLocaleDateString(LOCALE, day)} – ${to.toLocaleDateString(LOCALE, { ...day, year: "numeric" })}`;
 }
 
 // The week being played today (clamped to the season), so pages open on it.
@@ -98,7 +99,7 @@ export function currentWeek(startDate: string | Date, weekCount: number): number
 }
 
 export function formatScheduledAt(d: string | Date): string {
-    return new Date(d).toLocaleString("en-GB", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+    return new Date(d).toLocaleString(LOCALE, { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 }
 
 // ─── Teams and results ──────────────────────────────────────────────────────────

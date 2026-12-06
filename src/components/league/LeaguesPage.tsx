@@ -4,6 +4,7 @@ import { trpc } from "../../trpc";
 import { useAuth } from "../../contexts/useAuth";
 import { MyAvailabilityCard } from "./MyAvailabilityCard";
 import { formatScheduledAt, formatWeekRange, teamName } from "../../lib/league";
+import { LOCALE } from "../../lib/dates";
 
 export function LeaguesPage() {
     const { token } = useAuth();
@@ -66,7 +67,7 @@ export function LeaguesPage() {
                             <div className="min-w-0">
                                 <span className="font-bold text-ink block truncate">{l.name}</span>
                                 <span className="text-xs text-muted font-medium">
-                                    From {new Date(l.startDate).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" })}
+                                    From {new Date(l.startDate).toLocaleDateString(LOCALE, { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" })}
                                     {" · "}{l._count.teams} teams{l._count.tiers > 1 ? ` · ${l._count.tiers} leagues` : ""}
                                     {l.myTeamId && <span className="text-[#FF4200] font-bold"> · You play</span>}
                                 </span>

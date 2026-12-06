@@ -1,4 +1,5 @@
 import { trpc } from "../../../trpc";
+import { LOCALE } from "../../../lib/dates";
 
 // Who left the sign-up sheet (or was removed) and when, so the admin can tell whether
 // someone who left had already paid, and whether they've signed up again.
@@ -18,7 +19,7 @@ export function WithdrawalsCard({ tournamentId, signedUpIds }: { tournamentId: s
                         <div className="flex-1 min-w-0">
                             <p className="text-sm text-gray-800 truncate">{w.player.name}</p>
                             <p className="text-xs text-gray-400">
-                                {w.byAdmin ? "Removed by admin" : "Withdrew"} · {new Date(w.withdrawnAt).toLocaleString(undefined, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}
+                                {w.byAdmin ? "Removed by admin" : "Withdrew"} · {new Date(w.withdrawnAt).toLocaleString(LOCALE, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}
                             </p>
                         </div>
                         {(signedUpIds.includes(w.playerId) || w.wasConfirmed) && (

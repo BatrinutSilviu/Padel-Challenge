@@ -1,6 +1,7 @@
 import { RECOMMENDED_MASTERS_FORMAT, mastersFormatNotes, mastersFormatOf, mastersTeamCount, type MastersFormat } from "./masters";
 import { challengerFormatNotes } from "./challenger";
 import type { RouterOutputs } from "../backendRouter";
+import { LOCALE } from "./dates";
 
 // A tournament as the tournament page loads it (tournament.getById), with its rounds and players.
 export type TournamentData = NonNullable<RouterOutputs["tournament"]["getById"]>;
@@ -100,13 +101,13 @@ export function timeRangeLabel(t: { startTime?: string | null; endTime?: string 
 }
 
 // The tournament's date (it's stored as midnight UTC, so it's read back in UTC) with
-// its times and location, e.g. "14 November 2026 · 10:00–14:00 · X3 Padel".
+// its times and location, e.g. "14 noiembrie 2026 · 10:00–14:00 · X3 Padel".
 export function tournamentWhen(
     t: { date: string | Date; startTime?: string | null; endTime?: string | null; location?: string | null },
     dateStyle: "long" | "short" = "short",
 ): string {
     const date = new Date(t.date).toLocaleDateString(
-        dateStyle === "long" ? "en-GB" : undefined,
+        LOCALE,
         dateStyle === "long" ? { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" } : { timeZone: "UTC" },
     );
     return [date, timeRangeLabel(t), t.location].filter(Boolean).join(" · ");
@@ -117,9 +118,9 @@ export function bySignupTime(a: { registeredAt: string | Date }, b: { registered
     return new Date(a.registeredAt).getTime() - new Date(b.registeredAt).getTime();
 }
 
-// When a player signed up, e.g. "14 Nov, 18:32" (the viewer's local time).
+// When a player signed up, e.g. "14 nov., 18:32" (the viewer's local time).
 export function signedUpAt(registeredAt: string | Date): string {
-    return new Date(registeredAt).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+    return new Date(registeredAt).toLocaleString(LOCALE, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 }
 
 // Clubs we usually play at, offered as suggestions when typing a location.

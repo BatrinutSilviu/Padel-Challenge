@@ -20,6 +20,7 @@ import { Brand, Screen } from "./liveBoard/parts";
 import { WinnersBoard } from "./liveBoard/WinnersBoard";
 import { GroupsScene } from "./liveBoard/GroupsScene";
 import { BracketScene } from "./liveBoard/BracketScene";
+import { timeLabel } from "../../lib/dates";
 
 type SceneKind = "groups" | "bracket";
 type Scene = { key: string; kind: SceneKind; label: string; groups: string[] };
@@ -249,7 +250,7 @@ function LiveBoard({ tournament, updatedAt, stale }: { tournament: TournamentDat
                     <span className="rounded-full bg-emerald-500/20 text-emerald-300 px-5 py-2 text-lg font-black tracking-widest shrink-0">FINISHED</span>
                 ) : null}
                 <span className="text-4xl font-black tabular-nums text-white/90 shrink-0">
-                    {new Date(now).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}
+                    {timeLabel(new Date(now))}
                 </span>
             </header>
 

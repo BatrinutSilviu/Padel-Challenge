@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { trpc } from "../trpc";
 import { ChatIcon } from "./ui/icons";
 import { useAuth } from "../contexts/useAuth";
+import { LOCALE, timeLabel } from "../lib/dates";
 
 // A chat (backend chat router): a tournament's — open from when the tournament is created
 // until a day after it's completed, for the players on its list — or an open match's — for
@@ -68,15 +69,12 @@ export function ChatJumpLink({ tournamentId }: { tournamentId: string }) {
     );
 }
 
-function timeLabel(d: Date): string {
-    return d.toLocaleTimeString("ro-RO", { hour: "2-digit", minute: "2-digit" });
-}
 function dayLabel(d: Date): string {
     const today = new Date();
     const yesterday = new Date(Date.now() - 86_400_000);
     if (d.toDateString() === today.toDateString()) return "Today";
     if (d.toDateString() === yesterday.toDateString()) return "Yesterday";
-    return d.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" });
+    return d.toLocaleDateString(LOCALE, { weekday: "short", day: "numeric", month: "short" });
 }
 
 export function TournamentChat({ tournamentId, tournamentName }: { tournamentId: string; tournamentName: string }) {

@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { trpc } from "../../../../trpc";
 import { divisionLabel } from "../../../../lib/divisions";
+import { LOCALE } from "../../../../lib/dates";
 
 // Players asking to link their new account to a profile an admin created. Approving
 // links the profile (and its history) to the account at once; rejecting lets them pick
@@ -50,14 +51,14 @@ export function ProfileClaimsQueue() {
                                 {divisionLabel(c.player.division)} · {c.player.gender === "MALE" ? "Male" : "Female"}
                                 {" · "}{c.player.tournaments} tournament{c.player.tournaments !== 1 ? "s" : ""}
                                 {c.player.leagueTeams > 0 && ` · ${c.player.leagueTeams} league team${c.player.leagueTeams !== 1 ? "s" : ""}`}
-                                {" · "}profile since {new Date(c.player.createdAt).toLocaleDateString()}
+                                {" · "}profile since {new Date(c.player.createdAt).toLocaleDateString(LOCALE)}
                             </p>
                             {c.player.recent.length > 0 && (
                                 <p className="text-xs text-gray-400">
                                     Recent: {c.player.recent.map(t => `${t.name}${t.finalRank ? ` (#${t.finalRank})` : ""}`).join(", ")}
                                 </p>
                             )}
-                            <p className="text-xs text-gray-400">Asked {new Date(c.createdAt).toLocaleString()}</p>
+                            <p className="text-xs text-gray-400">Asked {new Date(c.createdAt).toLocaleString(LOCALE, { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" })}</p>
                         </div>
                         <div className="flex gap-2 shrink-0 self-start">
                             <button

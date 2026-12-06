@@ -8,6 +8,8 @@ import { useLevelRules } from "../../lib/levels";
 import { ChatIcon, ClockIcon, PinIcon } from "../ui/icons";
 import { ChatUnreadBadge, OpenMatchChat } from "../TournamentChat";
 import { DeclarationConsent } from "../LegalPages";
+import { dateBadgeParts, timeLabel } from "../../lib/dates";
+import { TimeSelect } from "../TimeSelect";
 
 // Open matches (backend routers/openMatch): a player sets up a match — location, time, a level
 // or a coefficient range — and others in the range join until there are four. The players in
@@ -17,13 +19,6 @@ type OpenMatch = RouterOutputs["openMatch"]["list"][number];
 
 const DURATIONS = [60, 90, 120];
 
-function dateParts(d: Date) {
-    const part = (o: Intl.DateTimeFormatOptions) => d.toLocaleDateString("en-GB", o);
-    return { dow: part({ weekday: "short" }), day: part({ day: "numeric" }), month: part({ month: "short" }) };
-}
-function timeLabel(d: Date) {
-    return d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
-}
 const fmt = (c: number) => (Math.round(c * 100) / 100).toString();
 
 export function OpenMatches() {
@@ -101,7 +96,7 @@ function OpenMatchCard({ match: m, loggedIn, isAdmin, chatOpen }: { match: OpenM
 
     const starts = new Date(m.startsAt);
     const ends = new Date(starts.getTime() + m.durationMinutes * 60_000);
-    const date = dateParts(starts);
+    const date = dateBadgeParts(starts);
     // Spots the organiser fills with their own people count as taken.
     const free = m.spots - m.players.length - m.brought;
     const badge = m.division !== null ? DIVISION_BADGES[m.division] : null;
@@ -310,10 +305,10 @@ function CreateOpenMatch({ onDone }: { onDone: () => void }) {
                         <span className="block font-semibold">Date</span>
                         <input type="date" required value={date} onChange={e => setDate(e.target.value)} className={input} />
                     </label>
-                    <label className="space-y-1 text-sm text-ink-2 min-w-0">
+                    <div className="space-y-1 text-sm text-ink-2 min-w-0">
                         <span className="block font-semibold">Start</span>
-                        <input type="time" required step={900} value={time} onChange={e => setTime(e.target.value)} className={input} />
-                    </label>
+                        <TimeSelect value={time} onChange={setTime} step={15} required label="Start" className={`${input} !px-2`} />
+                    </div>
                 </div>
                 <div className="space-y-1 text-sm text-ink-2 sm:col-span-2">
                     <span className="block font-semibold">Length</span>

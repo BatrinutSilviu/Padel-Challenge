@@ -5,6 +5,7 @@ import { mastersProgress } from "../../../lib/masters";
 import { useNow } from "./hooks";
 import { loserOf, winnerOf } from "./matches";
 import { Brand, Screen } from "./parts";
+import { timeLabel } from "../../../lib/dates";
 
 // ── Winners ─────────────────────────────────────────────────────────────────────
 // Shown after a tournament is completed: a podium per tournament, side by side when
@@ -22,7 +23,7 @@ export function WinnersBoard({ ids }: { ids: string[] }) {
                 </h1>
                 <span className="rounded-full bg-emerald-500/20 text-emerald-300 px-5 py-2 text-lg font-black tracking-widest shrink-0">FINISHED</span>
                 <span className="text-4xl font-black tabular-nums text-white/90 shrink-0">
-                    {new Date(now).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}
+                    {timeLabel(new Date(now))}
                 </span>
             </header>
             <main

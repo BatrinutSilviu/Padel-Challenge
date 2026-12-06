@@ -8,6 +8,7 @@ import { formatCoefficient } from "../lib/levels";
 import { RecommendedLevel } from "./RecommendedLevel";
 import { PlayerStats } from "./player/PlayerStats";
 import { divisionLabel } from "../lib/divisions";
+import { LOCALE } from "../lib/dates";
 
 export function PlayerPage() {
     const { id } = useParams<{ id: string }>();
@@ -134,7 +135,7 @@ export function PlayerPage() {
                                             )}
                                         </td>
                                         <td className="px-4 py-3 text-muted hidden sm:table-cell">
-                                            {new Date(p.tournament.date).toLocaleDateString()}
+                                            {new Date(p.tournament.date).toLocaleDateString(LOCALE, { timeZone: "UTC" })}
                                         </td>
                                         <td className="px-3 py-3 text-center text-muted hidden sm:table-cell">
                                             {DIVISION_NAMES[p.tournament.division] ?? `Div ${p.tournament.division}`}

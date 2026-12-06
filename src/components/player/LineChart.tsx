@@ -1,4 +1,5 @@
 import { useId, useRef, useState } from "react";
+import { LOCALE } from "../../lib/dates";
 
 // A single-series line chart in inline SVG: a 2px line, small markers, a recessive grid
 // with three value labels, and a hover/tap readout of the nearest point. One series, so
@@ -33,7 +34,7 @@ export function LineChart({ points, color, format, title }: {
     const py = (y: number) => PAD.top + (1 - (y - yMin) / (yMax - yMin)) * (H - PAD.top - PAD.bottom);
     const path = points.map((p, i) => `${i === 0 ? "M" : "L"}${px(p.x).toFixed(1)},${py(p.y).toFixed(1)}`).join(" ");
     const ticks = [yMin + (yMax - yMin) * 0.1, (yMin + yMax) / 2, yMax - (yMax - yMin) * 0.1];
-    const dateLabel = (x: number) => new Date(x).toLocaleDateString("en-GB", { month: "short", year: "2-digit" });
+    const dateLabel = (x: number) => new Date(x).toLocaleDateString(LOCALE, { month: "short", year: "2-digit" });
 
     // The nearest point to the pointer, by x.
     const onMove = (e: React.PointerEvent<SVGSVGElement>) => {

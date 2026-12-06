@@ -10,6 +10,7 @@ import {
 import { LeagueStandings, OutcomeLegend } from "./LeagueStandings";
 import { LeagueMatchLine } from "./LeagueMatchLine";
 import { MyAvailabilityCard } from "./MyAvailabilityCard";
+import { LOCALE } from "../../lib/dates";
 
 const STATUS_LABEL: Record<string, string> = { DRAFT: "Draft", IN_PROGRESS: "Live", COMPLETED: "Completed" };
 
@@ -51,7 +52,7 @@ function LeagueView({ league }: { league: League }) {
                         <p className="font-display text-sm font-semibold uppercase tracking-[0.12em] text-[#FF4200]">Act!ve Padel League</p>
                         <h1 className="text-2xl font-bold text-ink tracking-tight [overflow-wrap:anywhere]">{league.name}</h1>
                         <p className="text-sm text-muted font-medium mt-1">
-                            {weeks > 0 ? `${weeks} weeks · ${formatSeasonRange(league.startDate, weeks)}` : `Starts ${new Date(league.startDate).toLocaleDateString("en-GB", { day: "numeric", month: "long", timeZone: "UTC" })}`}
+                            {weeks > 0 ? `${weeks} weeks · ${formatSeasonRange(league.startDate, weeks)}` : `Starts ${new Date(league.startDate).toLocaleDateString(LOCALE, { day: "numeric", month: "long", timeZone: "UTC" })}`}
                             {" · "}{league.teams.length} teams
                         </p>
                     </div>

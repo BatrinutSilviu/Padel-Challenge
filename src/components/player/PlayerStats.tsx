@@ -5,6 +5,7 @@ import type { RouterOutputs } from "../../backendRouter";
 import { divisionLabel } from "../../lib/divisions";
 import { tournamentTypeLabel } from "../../lib/tournaments";
 import { LineChart } from "./LineChart";
+import { LOCALE } from "../../lib/dates";
 
 // The match statistics on a player's profile (backend lib/playerStats), like padeltour.ro's:
 // wins and losses, sets, form, records per level and format, partners, opponents, titles,
@@ -15,7 +16,7 @@ type Award = RouterOutputs["player"]["getById"]["rankingAwards"][number];
 
 const WINDOW_DAYS = 365;
 const pct = (w: number, l: number) => (w + l > 0 ? Math.round((w / (w + l)) * 100) : 0);
-const shortDate = (d: string | Date) => new Date(d).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "2-digit" });
+const shortDate = (d: string | Date) => new Date(d).toLocaleDateString(LOCALE, { day: "numeric", month: "short", year: "2-digit" });
 
 function SectionTitle({ children }: { children: React.ReactNode }) {
     return <h2 className="font-display text-sm font-semibold uppercase tracking-[0.12em] text-muted mb-3">{children}</h2>;

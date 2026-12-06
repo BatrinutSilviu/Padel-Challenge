@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { DIVISION_BADGES, divisionLabel } from "../lib/divisions";
 import { spotsLeft, timeRangeLabel, tournamentTypeLabel } from "../lib/tournaments";
 import { ClockIcon, PinIcon } from "./ui/icons";
+import { dateBadgeParts } from "../lib/dates";
 
 // A tournament in a list: the date block on the left; its name, level and type, the time and
 // place, then the price and the free spots.
@@ -24,15 +25,12 @@ export type CardTournament = {
     _count: { participants: number }; // confirmed players
 };
 
-// The date block: "SUN" / "22" / "NOV" (and the year under it when it isn't this year).
+// The date block: "DUM" / "22" / "NOV" (and the year under it when it isn't this year).
 // Dates are stored as midnight UTC.
 function dateParts(value: string | Date) {
     const d = new Date(value);
-    const part = (o: Intl.DateTimeFormatOptions) => d.toLocaleDateString("en-GB", { ...o, timeZone: "UTC" });
     return {
-        dow: part({ weekday: "short" }),
-        day: part({ day: "numeric" }),
-        month: part({ month: "short" }),
+        ...dateBadgeParts(d, "UTC"),
         year: d.getUTCFullYear() === new Date().getUTCFullYear() ? null : String(d.getUTCFullYear()),
     };
 }

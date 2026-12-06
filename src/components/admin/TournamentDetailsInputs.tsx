@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { trpc } from "../../trpc";
 import { FeeInputs } from "./FeeInputs";
+import { TimeSelect } from "../TimeSelect";
 import { field as baseField } from "./formStyles";
 import { accountTitle } from "../../lib/paymentAccounts";
 import { MAX_PRIZES, USUAL_LOCATIONS, prizeList, timeRangeLabel } from "../../lib/tournaments";
@@ -15,16 +16,17 @@ export function TimeInputs({ value, onChange, disabled }: {
     disabled?: boolean;
 }) {
     const time = (key: "startTime" | "endTime", label: string) => (
-        <label className="flex-1 min-w-0 sm:flex-none">
+        <div className="flex-1 min-w-0 sm:flex-none sm:w-44">
             <span className="block text-xs font-medium text-gray-500 mb-1">{label}</span>
-            <input
-                type="time"
+            <TimeSelect
                 value={value[key]}
-                onChange={e => onChange({ ...value, [key]: e.target.value })}
+                onChange={time => onChange({ ...value, [key]: time })}
+                allowEmpty
                 disabled={disabled}
-                className={`${field} min-w-0 !px-2 sm:!px-3 sm:w-32`}
+                label={label}
+                className={`${field} !px-2`}
             />
-        </label>
+        </div>
     );
     return (
         <div className="space-y-3">

@@ -9,6 +9,7 @@ import {
     weekRange, winnerSide, type LeagueMatchDetails, type Venue,
 } from "../../lib/league";
 import { LeagueScoreForm } from "./LeagueScoreForm";
+import { TimeSelect } from "../TimeSelect";
 
 export function LeagueMatchPage() {
     const { id } = useParams<{ id: string }>();
@@ -173,7 +174,8 @@ function ScoreSection({ match, names }: { match: LeagueMatchDetails; names: [str
     );
 }
 
-// datetime-local wants "YYYY-MM-DDTHH:mm" in local time.
+// "YYYY-MM-DDTHH:mm" in local time: the date box takes the first 10 characters, the time
+// dropdowns the last 5.
 function toLocalInput(d: string | null): string {
     if (!d) return "";
     const date = new Date(d);
@@ -183,7 +185,12 @@ function toLocalInput(d: string | null): string {
 
 function ScheduleSection({ match }: { match: LeagueMatchDetails }) {
     const invalidate = useInvalidateMatch(match.id);
-    const [when, setWhen] = useState(toLocalInput(match.scheduledAt));
+    const saved = toLocalInput(match.scheduledAt);
+    const [day, setDay] = useState(saved.slice(0, 10));
+    const [time, setTime] = useState(saved.slice(11));
+    // No date clears the schedule; a date without a time isn't ready to save.
+    const when = day && time ? `${day}T${time}` : "";
+    const needsTime = !!day && !time;
     const [venue, setVenue] = useState(match.venue ?? "");
     const save = trpc.league.setSchedule.useMutation({
         onSuccess: () => { invalidate(); toast.success("Saved — both teams can see it"); },
@@ -192,13 +199,12 @@ function ScheduleSection({ match }: { match: LeagueMatchDetails }) {
     const fans = (v: string) => (match.contacts ?? []).filter(c => c.venues.includes(v)).length;
 
     let outsideWeek = false;
-    if (when && match.week) {
+    if (day && match.week) {
         const { from, to } = weekRange(match.league.startDate, match.week);
-        const day = new Date(when);
-        const dayUtc = Date.UTC(day.getFullYear(), day.getMonth(), day.getDate());
+        const dayUtc = Date.parse(day); // a bare "YYYY-MM-DD" reads as midnight UTC, like the week bounds
         outsideWeek = dayUtc < from.getTime() || dayUtc > to.getTime();
     }
-    const changed = when !== toLocalInput(match.scheduledAt) || venue !== (match.venue ?? "");
+    const changed = !needsTime && (when !== saved || venue !== (match.venue ?? ""));
 
     return (
         <section className="bg-surface rounded-2xl border border-line p-5 shadow-sm space-y-3">
@@ -207,12 +213,21 @@ function ScheduleSection({ match }: { match: LeagueMatchDetails }) {
                 <p className="text-xs text-muted">Once you've agreed with your opponents, note it here so everyone sees it.</p>
             </div>
             <div className="grid sm:grid-cols-2 gap-2">
-                <input
-                    type="datetime-local"
-                    value={when}
-                    onChange={e => setWhen(e.target.value)}
-                    className="w-full border border-gray-300 rounded-lg px-3 py-2.5 text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-[#FF4200]"
-                />
+                {/* Side by side, except on the narrowest phones where the time dropdowns would be cut off. */}
+                <div className="grid grid-cols-1 min-[360px]:grid-cols-2 gap-2">
+                    <input
+                        type="date"
+                        value={day}
+                        onChange={e => setDay(e.target.value)}
+                        aria-label="Date"
+                        className="w-full border border-gray-300 rounded-lg px-3 py-2.5 text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-[#FF4200]"
+                    />
+                    <TimeSelect
+                        value={time}
+                        onChange={setTime}
+                        className="w-full border border-gray-300 rounded-lg px-2 py-2.5 text-base sm:text-sm bg-surface focus:outline-none focus:ring-2 focus:ring-[#FF4200]"
+                    />
+                </div>
                 <select
                     value={venue}
                     onChange={e => setVenue(e.target.value)}
@@ -225,6 +240,7 @@ function ScheduleSection({ match }: { match: LeagueMatchDetails }) {
                     ))}
                 </select>
             </div>
+            {needsTime && <p className="text-xs text-amber-700">Pick the time too.</p>}
             {outsideWeek && <p className="text-xs text-amber-700">That's outside week {match.week} ({formatWeekRange(match.league.startDate, match.week!)}).</p>}
             {save.error && <p className="text-sm text-red-500">{save.error.message}</p>}
             <button

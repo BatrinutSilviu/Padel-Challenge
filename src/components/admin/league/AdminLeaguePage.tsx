@@ -9,6 +9,7 @@ import { MIN_TEAMS_PER_GROUP, groupSizes, teamName, tierLabel, weekCount, type L
 import { AdminLeagueLive } from "./AdminLeagueLive";
 import { TierRulesEditor } from "./TierRulesEditor";
 import { useInvalidateLeague } from "./useInvalidateLeague";
+import { LOCALE } from "../../../lib/dates";
 
 export function AdminLeaguePage() {
     const { id } = useParams<{ id: string }>();
@@ -62,7 +63,7 @@ function LeagueHeader({ league }: { league: League }) {
                     <div className="min-w-0">
                         <h1 className="text-xl font-bold text-gray-900 min-w-0 [overflow-wrap:anywhere]">{league.name}</h1>
                         <p className="text-sm text-gray-500">
-                            Week 1 starts {new Date(league.startDate).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "long", year: "numeric", timeZone: "UTC" })}
+                            Week 1 starts {new Date(league.startDate).toLocaleDateString(LOCALE, { weekday: "short", day: "numeric", month: "long", year: "numeric", timeZone: "UTC" })}
                             {" · "}{league.teams.length} teams
                             {" · "}<span className="font-semibold">{league.status === "DRAFT" ? "Draft" : league.status === "IN_PROGRESS" ? "Live" : "Completed"}</span>
                         </p>

@@ -2,6 +2,7 @@ import { useState } from "react";
 import { trpc } from "../../../trpc";
 import { Field } from "../formControls";
 import { compactField } from "../formStyles";
+import { LOCALE } from "../../../lib/dates";
 
 // Who played in a date range, as a CSV.
 export function ExportTab() {
@@ -51,7 +52,7 @@ export function ExportTab() {
                         {data.tournaments.length > 0 && (
                             <ul className="text-xs text-gray-400 space-y-0.5">
                                 {data.tournaments.map(t => (
-                                    <li key={t.id}>{new Date(t.date).toLocaleDateString()} — {t.name}</li>
+                                    <li key={t.id}>{new Date(t.date).toLocaleDateString(LOCALE, { timeZone: "UTC" })} — {t.name}</li>
                                 ))}
                             </ul>
                         )}
