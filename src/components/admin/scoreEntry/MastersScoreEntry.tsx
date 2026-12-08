@@ -1,6 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import { isChallengerMatchScored } from "../../../lib/challenger";
-import { MASTERS_THIRD_PLACE_COURT, STAGE_INFO, courtName, mastersKnockoutCourt, mastersProgress, type MastersMatch, type MastersRound } from "../../../lib/masters";
+import {
+    GROUP_MATCH_FORMAT_LABELS, MASTERS_THIRD_PLACE_COURT, STAGE_INFO, courtName, mastersKnockoutCourt, mastersMatchRules, mastersProgress,
+    type MastersFormatFields, type MastersMatch, type MastersRound,
+} from "../../../lib/masters";
 import { MastersCourtPicker } from "./MastersCourtPicker";
 import { MastersMatchScoreRow, type OnMastersSaved } from "./MastersMatchScoreRow";
 
@@ -16,7 +19,7 @@ export function MastersScoreEntry({
     onSaveEnd,
     onSaved,
 }: {
-    tournament: { id: string; rounds: MastersRound[]; groupCount?: number | null; teamsPerGroup?: number | null };
+    tournament: { id: string; rounds: MastersRound[] } & MastersFormatFields;
     onSaveStart: () => void;
     onSaveEnd: () => void;
     onSaved: OnMastersSaved;
@@ -37,7 +40,8 @@ export function MastersScoreEntry({
     const nextStageNote = nextStage
         ? nextStage.key === "FINAL" ? "The Final is" : `The ${STAGE_INFO[nextStage.key].title.toLowerCase()} are`
         : null;
-    const rowProps = { onSaveStart, onSaveEnd, onSaved };
+    const { groupMatchFormat } = progress.format;
+    const rowProps = (match: MastersMatch) => ({ rules: mastersMatchRules(match, groupMatchFormat), onSaveStart, onSaveEnd, onSaved });
     const courtPicker = (match: MastersMatch) => (
         <MastersCourtPicker
             tournamentId={tournament.id}
@@ -47,7 +51,7 @@ export function MastersScoreEntry({
             isSet={match.court != null}
         />
     );
-    const singleGroup = progress.groups.length === 1;
+    const singleGroup = !progress.hasKnockout;
 
     const sections = [
         ...progress.groups.map(g => {
@@ -126,7 +130,7 @@ export function MastersScoreEntry({
 
             {active.key !== KNOCKOUT ? (
                 <div className="bg-surface rounded-xl border border-gray-200 overflow-hidden">
-                    <SectionHeader title={active.label} note="2 sets · tiebreak at 1-1" />
+                    <SectionHeader title={active.label} note={GROUP_MATCH_FORMAT_LABELS[groupMatchFormat]} />
                     <div className="divide-y divide-gray-200">
                         {progress.groupRounds[active.key].map((round, ri) => (
                             <div key={round.id}>
@@ -135,7 +139,7 @@ export function MastersScoreEntry({
                                 </div>
                                 <div className="divide-y divide-gray-100">
                                     {round.matches.map(match => (
-                                        <MastersMatchScoreRow key={match.id} match={match} label={courtName(progress.courtOf.get(match.id)!)} aside={courtPicker(match)} {...rowProps} />
+                                        <MastersMatchScoreRow key={match.id} match={match} label={courtName(progress.courtOf.get(match.id)!)} aside={courtPicker(match)} {...rowProps(match)} />
                                     ))}
                                 </div>
                             </div>
@@ -147,7 +151,7 @@ export function MastersScoreEntry({
                     <SectionHeader title="Knockout" note="Best of 3 sets" accent />
                     <div className="divide-y divide-gray-100">
                         {rows.map(({ label, match }) => (
-                            <MastersMatchScoreRow key={match.id} match={match} label={label} aside={courtPicker(match)} {...rowProps} />
+                            <MastersMatchScoreRow key={match.id} match={match} label={label} aside={courtPicker(match)} {...rowProps(match)} />
                         ))}
                     </div>
                     {nextStageNote && (

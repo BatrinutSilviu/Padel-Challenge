@@ -92,13 +92,14 @@ export function AdminScoreEntry() {
     const allScored = isChallenger
         ? (progress?.allBracketScored ?? false)
         : isMasters
-        ? (mastersProgressData?.knockoutComplete ?? false)
+        ? (mastersProgressData?.placesDecided ?? false)
         : isKotc
         ? Boolean(kotcProgressData?.lastScoredRound)
         : scoredCount === totalMatches;
 
     // Challenger and Masters: the group stage ends when the admin draws the knockout
-    // stage, which is only possible once every group match has a score.
+    // stage, which is only possible once every group match has a score. A single-group
+    // Masters has no knockout: it's completed straight after the group.
     const groupStage = isChallenger && progress
         ? {
             matches: [...progress.groupRounds.A, ...progress.groupRounds.B].flatMap(r => r.matches),
@@ -108,12 +109,12 @@ export function AdminScoreEntry() {
                 ? "Finish group stage & start placement matches"
                 : "Finish group stage & start knockout",
         }
-        : isMasters && mastersProgressData
+        : isMasters && mastersProgressData?.hasKnockout
         ? {
             matches: mastersProgressData.groupMatches,
             knockoutStarted: mastersProgressData.knockoutStarted,
             mutation: startMastersKnockout,
-            label: `Finish group stage & start the ${mastersProgressData.stages[0].key === "FINAL" ? "Final" : STAGE_INFO[mastersProgressData.stages[0].key].title.toLowerCase()}`,
+            label: `Finish group stage & start the ${STAGE_INFO[mastersProgressData.stages[0].key].title.toLowerCase()}`,
         }
         : null;
     const groupMatchesLeft = groupStage ? groupStage.matches.filter(m => !scoredIds.has(m.id)).length : 0;

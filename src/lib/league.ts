@@ -130,7 +130,7 @@ export function winnerSide(m: ResultLike): 1 | 2 | null {
 
 // Best of 3 sets — the same rules as the Masters knockout.
 export function checkLeagueScore(cells: [string, string][]) {
-    return checkMastersScore("KNOCKOUT", cells);
+    return checkMastersScore("BEST_OF_3", cells);
 }
 
 // ─── Drafting groups — mirrors splitIntoGroups on the backend ───────────────────

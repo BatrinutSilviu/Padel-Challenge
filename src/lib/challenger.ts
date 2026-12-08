@@ -48,6 +48,26 @@ function teamKey(p1Id: string, p2Id: string): string {
     return [p1Id, p2Id].sort().join("|");
 }
 
+// The two teams of a match, as team 1 and team 2.
+export function teamsOf(m: ChallengerMatch): [ChallengerTeam, ChallengerTeam] {
+    return [
+        { player1: m.team1Player1, player2: m.team1Player2 },
+        { player1: m.team2Player1, player2: m.team2Player2 },
+    ];
+}
+
+export function winnerOf(m?: ChallengerMatch): ChallengerTeam | undefined {
+    if (!m || !isChallengerMatchScored(m)) return undefined;
+    const [t1, t2] = teamsOf(m);
+    return m.team1Score > m.team2Score ? t1 : t2;
+}
+
+export function loserOf(m?: ChallengerMatch): ChallengerTeam | undefined {
+    if (!m || !isChallengerMatchScored(m)) return undefined;
+    const [t1, t2] = teamsOf(m);
+    return m.team1Score > m.team2Score ? t2 : t1;
+}
+
 export function groupRoundsByGroup(rounds: ChallengerRound[]): { A: ChallengerRound[]; B: ChallengerRound[] } {
     return {
         A: rounds.filter(r => r.groupName === "A").sort((a, b) => a.roundNumber - b.roundNumber),

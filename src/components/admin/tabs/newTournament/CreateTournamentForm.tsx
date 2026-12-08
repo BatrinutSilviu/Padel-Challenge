@@ -2,7 +2,7 @@ import { useState } from "react";
 import { trpc } from "../../../../trpc";
 import { DIVISION_NAMES, divisionLabel } from "../../../../lib/divisions";
 import { TOURNAMENT_TYPE_LABELS, capacityOptions, isTeamBasedType, tournamentTypeDescription, type ChallengerFormat } from "../../../../lib/tournaments";
-import { RECOMMENDED_MASTERS_FORMAT, STAGE_INFO, mastersKnockoutStages, mastersTeamCount, type MastersFormat } from "../../../../lib/masters";
+import { RECOMMENDED_MASTERS_FORMAT, mastersAfterGroupsSummary, mastersTeamCount, type MastersFormat } from "../../../../lib/masters";
 import { EMPTY_DETAILS, detailsError, detailsInput } from "../../../../lib/tournamentDetails";
 import { AddPlayerInline } from "../../../AddPlayerInline";
 import { MastersFormatPicker } from "../../MastersFormatPicker";
@@ -438,10 +438,7 @@ function toTeams(teamSlots: TeamSlot[]) {
 // What the chosen teams make up, shown above the team rows.
 function teamsSummary(type: CreatableType, numTeams: number, masters: MastersFormat, challengerFormat: ChallengerFormat, totalRounds: number): string {
     if (type === "MASTERS") {
-        const final = masters.groupCount === 1
-            ? "play the Final"
-            : `to the ${STAGE_INFO[mastersKnockoutStages(masters.groupCount)[0]].title.toLowerCase()}`;
-        return `${numTeams} teams · ${masters.groupCount} × ${masters.teamsPerGroup} · groups in team order · top 2 ${final}`;
+        return `${numTeams} teams · ${masters.groupCount} × ${masters.teamsPerGroup} · groups in team order · ${mastersAfterGroupsSummary(masters.groupCount)}`;
     }
     if (type === "CHALLENGER") {
         return numTeams === 8

@@ -3,7 +3,6 @@ import { trpc } from "../../../trpc";
 import type { ChallengerTeam } from "../../../lib/challenger";
 import { mastersProgress } from "../../../lib/masters";
 import { useNow } from "./hooks";
-import { loserOf, winnerOf } from "./matches";
 import { Brand, Screen } from "./parts";
 import { timeLabel } from "../../../lib/dates";
 
@@ -40,16 +39,7 @@ function WinnersPanel({ id, compact }: { id: string; compact: boolean }) {
     const { data: tournament } = trpc.tournament.getById.useQuery({ id });
     if (!tournament) return <div />;
 
-    const progress = mastersProgress(tournament);
-    const final = progress.final;
-    const semifinals = progress.stages.find(stage => stage.key === "SEMIFINAL")?.slots ?? [];
-    const champion = winnerOf(final);
-    const runnerUp = loserOf(final);
-    // Tournaments from before the 3rd place match have two teams sharing 3rd.
-    const thirdPlaceWinner = winnerOf(progress.thirdPlace?.match);
-    const thirds = thirdPlaceWinner
-        ? [thirdPlaceWinner]
-        : semifinals.map(slot => loserOf(slot.match)).filter((t): t is ChallengerTeam => Boolean(t));
+    const { champion, runnerUp, thirds } = mastersProgress(tournament).podium;
 
     return (
         <section className="min-h-0 flex flex-col">

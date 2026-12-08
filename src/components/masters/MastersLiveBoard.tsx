@@ -167,10 +167,11 @@ function LiveBoard({ tournament, updatedAt, stale }: { tournament: TournamentDat
         ...pages.map((groups, i): Scene => ({
             key: `groups-${i}`,
             kind: "groups",
-            label: pages.length === 1 ? "Groups" : `Groups ${groups[0]}–${groups[groups.length - 1]}`,
+            label: !progress.hasKnockout ? "Group" : pages.length === 1 ? "Groups" : `Groups ${groups[0]}–${groups[groups.length - 1]}`,
             groups,
         })),
-        { key: "bracket", kind: "bracket", label: "Bracket", groups: [] },
+        // A single group has no knockout, so no bracket.
+        ...(progress.hasKnockout ? [{ key: "bracket", kind: "bracket", label: "Bracket", groups: [] } satisfies Scene] : []),
     ];
     // The latest saved score picks the screen. Before anything is scored, open on the
     // stage being played.

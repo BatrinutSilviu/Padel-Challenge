@@ -19,6 +19,7 @@ export const POINTS_FORMAT_LABELS: Record<string, string> = {
     CLG2: "Challenger · placement matches",
     CLG3: "Challenger · golden & silver brackets",
     MASTERS: "Masters",
+    MASTERS1: "Masters · 1 group",
     LEAGUE: "Act!ve Padel League",
 };
 

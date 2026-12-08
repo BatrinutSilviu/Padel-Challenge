@@ -1,5 +1,5 @@
 import { Fragment, type CSSProperties, type ReactNode } from "react";
-import { isChallengerMatchScored, type ChallengerMatch, type ChallengerTeam, type GroupStanding } from "../../../lib/challenger";
+import { isChallengerMatchScored, loserOf, winnerOf, type ChallengerMatch, type ChallengerTeam, type GroupStanding } from "../../../lib/challenger";
 import {
     MASTERS_THIRD_PLACE_COURT,
     STAGE_INFO,
@@ -8,7 +8,6 @@ import {
     type MastersProgress,
     type MastersSlotSource,
 } from "../../../lib/masters";
-import { loserOf, winnerOf } from "./matches";
 import { SetsLine } from "./parts";
 
 type Standings = Record<string, GroupStanding[]>;

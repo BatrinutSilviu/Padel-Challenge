@@ -17,11 +17,12 @@ export function GroupsScene({
     standings: Standings;
     flashing: Set<string>;
 }) {
-    const { groupCount, teamsPerGroup } = progress.format;
+    const { teamsPerGroup } = progress.format;
     // With 1 or 2 groups on screen each card is wide enough for standings and matches side by side.
     const wide = groups.length <= 2;
-    const firstStage = progress.stages[0].key;
-    const qualifyLabel = firstStage === "FINAL" ? "Final" : STAGE_INFO[firstStage].title;
+    // A single group has no knockout: the leader is highlighted instead of the top 2.
+    const highlighted = progress.hasKnockout ? 2 : 1;
+    const highlightLabel = progress.hasKnockout ? STAGE_INFO[progress.stages[0].key].title : "Leader";
     // How many matches fit under the standings; bigger groups show the rounds around
     // the one being played instead of every round.
     const matchCapacity = wide ? 12 : Math.floor(10.5 - 0.9 * teamsPerGroup);
@@ -42,7 +43,7 @@ export function GroupsScene({
                 return (
                     <section key={g} className="min-h-0 flex flex-col rounded-3xl bg-white/[0.04] border border-white/10 overflow-hidden">
                         <div className="flex items-center justify-between px-5 py-3 bg-gradient-to-r from-[#FF4200] to-[#FF6A33]">
-                            <h2 className="text-2xl font-black tracking-tight">{groupCount === 1 ? "Group" : `Group ${g}`}</h2>
+                            <h2 className="text-2xl font-black tracking-tight">{progress.hasKnockout ? `Group ${g}` : "Group"}</h2>
                             <span className="text-base font-bold text-white/80 tabular-nums">{played}/{matches.length} played</span>
                         </div>
 
@@ -57,7 +58,7 @@ export function GroupsScene({
                                     <span className="text-center">GD</span>
                                 </div>
                                 {standings[g].map(s => {
-                                    const qualifies = s.rank <= 2;
+                                    const qualifies = s.rank <= highlighted;
                                     return (
                                         <div
                                             key={s.team.player1.id}
@@ -83,7 +84,7 @@ export function GroupsScene({
                                     );
                                 })}
                                 <p className="flex items-center gap-2 px-3 pt-1 text-xs font-bold uppercase tracking-widest text-white/40">
-                                    <span className="w-2.5 h-2.5 rounded-sm bg-[#FF4200]" /> {qualifyLabel}
+                                    <span className="w-2.5 h-2.5 rounded-sm bg-[#FF4200]" /> {highlightLabel}
                                 </p>
                             </div>
 

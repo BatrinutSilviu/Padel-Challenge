@@ -1,29 +1,51 @@
 // Pure helpers for the Masters tournament format: fixed teams drawn into groups (4 groups
 // of 4 recommended), the top 2 of each group into a knockout bracket, plus a 3rd place match
-// between the semifinal losers.
+// between the semifinal losers. A single group has no knockout: the group table is the result.
 // Matches are scored set by set (see checkMastersScore); team1Score/team2Score hold sets
 // won, so "is it scored" and "who won" helpers from ./challenger still apply.
-import { isChallengerMatchScored, type ChallengerMatch, type ChallengerRound } from "./challenger";
+import {
+    computeGroupStandings, isChallengerMatchScored, loserOf, winnerOf, type ChallengerMatch, type ChallengerRound, type ChallengerTeam,
+} from "./challenger";
 
 // ─── Group stage layout — mirrors lib/masters on the backend ────────────────────
-// Only 1, 2, 4 or 8 groups fill a bracket exactly with the top 2 of each going through.
+// Only 2, 4 or 8 groups fill a bracket exactly with the top 2 of each going through;
+// 1 group is everyone against everyone, with no knockout.
 
-export type MastersFormat = { groupCount: number; teamsPerGroup: number };
+// How group matches are played: 2 sets with a tiebreak at one set all (the original), or
+// best of 3 sets like the knockout. Also the rules a single match is scored by.
+export const GROUP_MATCH_FORMATS = ["TWO_SETS_TIEBREAK", "BEST_OF_3"] as const;
+export type GroupMatchFormat = typeof GROUP_MATCH_FORMATS[number];
+export const GROUP_MATCH_FORMAT_LABELS: Record<GroupMatchFormat, string> = {
+    TWO_SETS_TIEBREAK: "2 sets + tiebreak",
+    BEST_OF_3: "Best of 3 sets",
+};
+
+export type MastersFormat = { groupCount: number; teamsPerGroup: number; groupMatchFormat: GroupMatchFormat };
 
 export const MASTERS_GROUP_COUNTS = [1, 2, 4, 8];
 export const MASTERS_TEAMS_PER_GROUP = [3, 4, 5, 6];
-export const RECOMMENDED_MASTERS_FORMAT: MastersFormat = { groupCount: 4, teamsPerGroup: 4 };
+export const RECOMMENDED_MASTERS_FORMAT: MastersFormat = { groupCount: 4, teamsPerGroup: 4, groupMatchFormat: "TWO_SETS_TIEBREAK" };
 
-// Tournaments created before the layout was configurable are 4 groups of 4.
-export function mastersFormatOf(t: { groupCount?: number | null; teamsPerGroup?: number | null }): MastersFormat {
+export type MastersFormatFields = { groupCount?: number | null; teamsPerGroup?: number | null; groupMatchFormat?: string | null };
+
+// Tournaments created before the layout was configurable are 4 groups of 4, and before the
+// group match format was, 2 sets + tiebreak (stored as null).
+export function mastersFormatOf(t: MastersFormatFields): MastersFormat {
     return {
         groupCount: t.groupCount ?? RECOMMENDED_MASTERS_FORMAT.groupCount,
         teamsPerGroup: t.teamsPerGroup ?? RECOMMENDED_MASTERS_FORMAT.teamsPerGroup,
+        groupMatchFormat: t.groupMatchFormat === "BEST_OF_3" ? "BEST_OF_3" : "TWO_SETS_TIEBREAK",
     };
 }
 
+// The group layout only: the match format is a separate choice.
 export function isRecommendedMastersFormat(f: MastersFormat): boolean {
     return f.groupCount === RECOMMENDED_MASTERS_FORMAT.groupCount && f.teamsPerGroup === RECOMMENDED_MASTERS_FORMAT.teamsPerGroup;
+}
+
+// A single group is the whole tournament: no knockout, the group table gives the places.
+export function mastersHasKnockout(groupCount: number): boolean {
+    return groupCount > 1;
 }
 
 export function mastersTeamCount(f: MastersFormat): number {
@@ -44,9 +66,10 @@ export const STAGE_INFO: Record<KnockoutStageKey, { title: string; one: string; 
     FINAL: { title: "Final", one: "Final", short: "Final" },
 };
 
-// Knockout stages in playing order, e.g. 4 groups → quarterfinals, semifinals, Final.
+// Knockout stages in playing order, e.g. 4 groups → quarterfinals, semifinals, Final;
+// none for a single group.
 export function mastersKnockoutStages(groupCount: number): KnockoutStageKey[] {
-    return KNOCKOUT_STAGES.slice(KNOCKOUT_STAGES.length - Math.log2(groupCount * 2));
+    return mastersHasKnockout(groupCount) ? KNOCKOUT_STAGES.slice(KNOCKOUT_STAGES.length - Math.log2(groupCount * 2)) : [];
 }
 
 // "QF3", "SF1", "Final" — the label of a knockout slot.
@@ -56,8 +79,8 @@ export function slotLabel(stage: KnockoutStageKey, index: number): string {
 
 export type MastersSeed = { group: string; rank: 1 | 2 };
 
-export function mastersSeedLabel(seed: MastersSeed, groupCount: number): string {
-    return groupCount === 1 ? `Group #${seed.rank}` : `Group ${seed.group} #${seed.rank}`;
+export function mastersSeedLabel(seed: MastersSeed): string {
+    return `Group ${seed.group} #${seed.rank}`;
 }
 
 // First knockout round in bracket order — mirrors mastersFirstRoundDraw on the backend.
@@ -65,7 +88,6 @@ export function mastersSeedLabel(seed: MastersSeed, groupCount: number): string 
 // group's #1 and #2 can only meet again in the Final. 4 groups: A1–B2, C1–D2, B1–A2, D1–C2.
 export function mastersFirstRoundDraw(groupCount: number): [MastersSeed, MastersSeed][] {
     const groups = mastersGroupNames(groupCount);
-    if (groupCount === 1) return [[{ group: "A", rank: 1 }, { group: "A", rank: 2 }]];
     const pairs = Array.from({ length: groupCount / 2 }, (_, i) => [groups[i * 2], groups[i * 2 + 1]]);
     return [
         ...pairs.map(([x, y]): [MastersSeed, MastersSeed] => [{ group: x, rank: 1 }, { group: y, rank: 2 }]),
@@ -107,17 +129,37 @@ export function mastersKnockoutCourt(slotIndex: number): number {
 // The 3rd place match goes next to the Final, on the other indoor court.
 export const MASTERS_THIRD_PLACE_COURT = 2;
 
+export const SINGLE_GROUP_PLACES = "Final places come from the group table: wins, then game difference, then head-to-head";
+
+// "top 2 to the quarterfinals", or for a single group "places from the table".
+export function mastersAfterGroupsSummary(groupCount: number): string {
+    return mastersHasKnockout(groupCount)
+        ? `top 2 to the ${STAGE_INFO[mastersKnockoutStages(groupCount)[0]].title.toLowerCase()}`
+        : "everyone plays everyone · places from the table";
+}
+
+export const GROUP_MATCH_NOTES: Record<GroupMatchFormat, string> = {
+    TWO_SETS_TIEBREAK: "2 sets, with a tiebreak at one set all",
+    BEST_OF_3: "best of 3 sets",
+};
+
 // Shown on the sign-up sheet so players know what they're signing up for.
 export function mastersFormatNotes(f: MastersFormat): string[] {
-    const firstStage = STAGE_INFO[mastersKnockoutStages(f.groupCount)[0]];
+    const groupMatches = GROUP_MATCH_NOTES[f.groupMatchFormat];
+    if (!mastersHasKnockout(f.groupCount)) {
+        return [
+            `1 group of ${f.teamsPerGroup} teams — everyone plays everyone`,
+            `${f.teamsPerGroup - 1} matches per team`,
+            SINGLE_GROUP_PLACES,
+            `Matches: ${groupMatches}`,
+        ];
+    }
     return [
-        `${f.groupCount === 1 ? "1 group" : `${f.groupCount} groups`} of ${f.teamsPerGroup} teams`,
+        `${f.groupCount} groups of ${f.teamsPerGroup} teams`,
         `${f.teamsPerGroup - 1} guaranteed matches`,
-        f.groupCount === 1
-            ? "The top 2 play the Final"
-            : `The top 2 of each group go through to the ${firstStage.title.toLowerCase()}`,
-        ...(f.groupCount === 1 ? [] : ["The semifinal losers play a 3rd place match"]),
-        "Group matches: 2 sets, with a tiebreak at one set all · Knockout: best of 3 sets",
+        `The top 2 of each group go through to the ${STAGE_INFO[mastersKnockoutStages(f.groupCount)[0]].title.toLowerCase()}`,
+        "The semifinal losers play a 3rd place match",
+        `Group matches: ${groupMatches} · Knockout: best of 3 sets`,
         "Saturday: group stage · Sunday: knockout stage",
     ];
 }
@@ -143,6 +185,8 @@ export type MastersKnockoutStage = {
 
 export type MastersProgress = {
     format: MastersFormat;
+    // false for a single group: no bracket, the group table gives the places.
+    hasKnockout: boolean;
     groups: string[];
     groupRounds: Record<string, MastersRound[]>;
     groupMatches: MastersMatch[];
@@ -154,21 +198,20 @@ export type MastersProgress = {
     knockoutMatchCount: number; // once fully drawn
     final?: MastersMatch;
     finalScored: boolean;
-    // Semifinal losers' match — none with a single group, which goes straight to the Final.
+    // Semifinal losers' match.
     thirdPlace?: MastersSlot;
-    // Final and 3rd place match both scored: the tournament can be completed.
-    knockoutComplete: boolean;
+    // Every match that decides the places is scored, so the tournament can be completed:
+    // the Final and 3rd place match, or with a single group (no knockout) every group match.
+    placesDecided: boolean;
+    // The top 3 once known: from the knockout, or for a single group from its table.
+    podium: { champion?: ChallengerTeam; runnerUp?: ChallengerTeam; thirds: ChallengerTeam[] };
     // match id → court, for every group match and every knockout match drawn so far:
     // the admin's pick if there is one, else the default rotation (autoCourtOf).
     courtOf: Map<string, number>;
     autoCourtOf: Map<string, number>;
 };
 
-export function mastersProgress(tournament: {
-    rounds: MastersRound[];
-    groupCount?: number | null;
-    teamsPerGroup?: number | null;
-}): MastersProgress {
+export function mastersProgress(tournament: { rounds: MastersRound[] } & MastersFormatFields): MastersProgress {
     const format = mastersFormatOf(tournament);
     const groups = mastersGroupNames(format.groupCount);
     const groupRounds = Object.fromEntries(groups.map(g => [
@@ -178,6 +221,7 @@ export function mastersProgress(tournament: {
     const groupMatches = groups.flatMap(g => groupRounds[g]).flatMap(r => r.matches);
 
     const knockoutMatches = tournament.rounds.filter(r => r.groupName == null).flatMap(r => r.matches);
+    const hasKnockout = mastersHasKnockout(format.groupCount);
     const stageKeys = mastersKnockoutStages(format.groupCount);
     const draw = mastersFirstRoundDraw(format.groupCount);
     const stages: MastersKnockoutStage[] = stageKeys.map((key, s) => {
@@ -191,8 +235,8 @@ export function mastersProgress(tournament: {
                 match: matches[i],
                 sources: s === 0
                     ? [
-                        { kind: "seed", seed: draw[i][0], label: mastersSeedLabel(draw[i][0], format.groupCount) },
-                        { kind: "seed", seed: draw[i][1], label: mastersSeedLabel(draw[i][1], format.groupCount) },
+                        { kind: "seed", seed: draw[i][0], label: mastersSeedLabel(draw[i][0]) },
+                        { kind: "seed", seed: draw[i][1], label: mastersSeedLabel(draw[i][1]) },
                     ]
                     : ([0, 1] as const).map(k => {
                         const prev = stageKeys[s - 1];
@@ -202,7 +246,7 @@ export function mastersProgress(tournament: {
             })),
         };
     });
-    const final = stages[stages.length - 1].slots[0].match;
+    const final = stages.at(-1)?.slots[0].match;
     const thirdPlaceMatch = knockoutMatches.find(m => m.bracketStage === "THIRD_PLACE");
     // A Final drawn without a 3rd place match predates it — there's none to play then.
     const thirdPlace: MastersSlot | undefined = stageKeys.includes("SEMIFINAL") && (thirdPlaceMatch || !final)
@@ -214,6 +258,7 @@ export function mastersProgress(tournament: {
         }
         : undefined;
     const finalScored = final != null && isChallengerMatchScored(final);
+    const allGroupScored = groupMatches.length > 0 && groupMatches.every(isChallengerMatchScored);
 
     const autoCourtOf = new Map<string, number>();
     groups.forEach((g, gi) => groupRounds[g].forEach((round, ri) => {
@@ -231,20 +276,44 @@ export function mastersProgress(tournament: {
 
     return {
         format,
+        hasKnockout,
         groups,
         groupRounds,
         groupMatches,
-        allGroupScored: groupMatches.length > 0 && groupMatches.every(isChallengerMatchScored),
+        allGroupScored,
         knockoutStarted: knockoutMatches.length > 0,
         stages,
         bracketMatches: knockoutMatches,
-        knockoutMatchCount: format.groupCount * 2 - 1 + (thirdPlace ? 1 : 0),
+        knockoutMatchCount: hasKnockout ? format.groupCount * 2 - 1 + (thirdPlace ? 1 : 0) : 0,
         final,
         finalScored,
         thirdPlace,
-        knockoutComplete: finalScored && (!thirdPlace || (thirdPlace.match != null && isChallengerMatchScored(thirdPlace.match))),
+        placesDecided: hasKnockout
+            ? finalScored && (!thirdPlace || (thirdPlace.match != null && isChallengerMatchScored(thirdPlace.match)))
+            : allGroupScored,
+        podium: hasKnockout ? knockoutPodium(final, stages, thirdPlace) : groupPodium(groupRounds[groups[0]]),
         courtOf,
         autoCourtOf,
+    };
+}
+
+type Podium = MastersProgress["podium"];
+
+function groupPodium(rounds: MastersRound[]): Podium {
+    const [champion, runnerUp, third] = computeGroupStandings(rounds).map(s => s.team);
+    return { champion, runnerUp, thirds: third ? [third] : [] };
+}
+
+function knockoutPodium(final: MastersMatch | undefined, stages: MastersKnockoutStage[], thirdPlace: MastersSlot | undefined): Podium {
+    const semifinals = stages.find(stage => stage.key === "SEMIFINAL")?.slots ?? [];
+    // Tournaments from before the 3rd place match have two teams sharing 3rd.
+    const thirdPlaceWinner = winnerOf(thirdPlace?.match);
+    return {
+        champion: winnerOf(final),
+        runnerUp: loserOf(final),
+        thirds: thirdPlaceWinner
+            ? [thirdPlaceWinner]
+            : semifinals.map(slot => loserOf(slot.match)).filter((t): t is ChallengerTeam => Boolean(t)),
     };
 }
 
@@ -261,10 +330,10 @@ export function mastersPartnerMap(rounds: { matches: ChallengerMatch[] }[]): Map
     return partnerOf;
 }
 
-export type MastersStage = "GROUP" | "KNOCKOUT";
-
-export function mastersStage(match: { bracketStage: string | null }): MastersStage {
-    return match.bracketStage ? "KNOCKOUT" : "GROUP";
+// The rules a match is scored by: knockout matches are always best of 3; group matches
+// follow the tournament's choice.
+export function mastersMatchRules(match: { bracketStage: string | null }, groupMatchFormat: GroupMatchFormat): GroupMatchFormat {
+    return match.bracketStage ? "BEST_OF_3" : groupMatchFormat;
 }
 
 // A completed padel set: 6-0 to 6-4, 7-5 or 7-6.
@@ -280,12 +349,12 @@ export type MastersScoreInput = {
 };
 
 // Client-side mirror of mastersMatchResult on the backend, for the score-entry form.
-// `cells` are the raw inputs for up to three columns (sets 1-2, then the group-stage
-// tiebreak or the knockout's third set). Returns the payload to save, or why it can't be.
-//   Group stage: exactly 2 sets; at one set all a tiebreak decides — any score, as long
-//   as someone won it. Knockout: best of 3 sets.
+// `cells` are the raw inputs for up to three columns (sets 1-2, then the tiebreak or the
+// third set). Returns the payload to save, or why it can't be.
+//   TWO_SETS_TIEBREAK: exactly 2 sets; at one set all a tiebreak decides — any score, as
+//   long as someone won it. BEST_OF_3: a full third set at one set all.
 export function checkMastersScore(
-    stage: MastersStage,
+    rules: GroupMatchFormat,
     cells: [string, string][],
 ): { ok: true; input: MastersScoreInput } | { ok: false; error: string } {
     const num = (v: string) => (/^\d+$/.test(v.trim()) ? parseInt(v, 10) : NaN);
@@ -303,10 +372,10 @@ export function checkMastersScore(
     if (!split) {
         return thirdEmpty
             ? { ok: true, input: { sets } }
-            : { ok: false, error: `Won 2-0 in sets — clear the ${stage === "GROUP" ? "tiebreak" : "third set"}` };
+            : { ok: false, error: `Won 2-0 in sets — clear the ${rules === "TWO_SETS_TIEBREAK" ? "tiebreak" : "third set"}` };
     }
     const [a, b] = c3 ?? [NaN, NaN];
-    if (stage === "GROUP") {
+    if (rules === "TWO_SETS_TIEBREAK") {
         if (isNaN(a) || isNaN(b)) return { ok: false, error: "One set all — enter the tiebreak score" };
         if (a === b) return { ok: false, error: "The tiebreak needs a winner" };
         return { ok: true, input: { sets, tiebreak: { team1Points: a, team2Points: b } } };

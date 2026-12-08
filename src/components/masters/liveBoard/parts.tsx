@@ -1,7 +1,6 @@
 // Pieces every screen of the TV board uses.
 import type { ReactNode } from "react";
-import { isChallengerMatchScored, type ChallengerMatch, type ChallengerTeam } from "../../../lib/challenger";
-import { teamsOf } from "./matches";
+import { isChallengerMatchScored, teamsOf, type ChallengerMatch, type ChallengerTeam } from "../../../lib/challenger";
 
 // Our logo, then our partners' (white artwork, made for dark backgrounds).
 export function Brand() {

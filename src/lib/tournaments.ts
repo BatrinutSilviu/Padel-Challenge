@@ -43,6 +43,7 @@ type FormatInfo = {
     challengerFormat?: string | null;
     groupCount?: number | null;
     teamsPerGroup?: number | null;
+    groupMatchFormat?: string | null;
     advanceFee?: number | null;
 };
 

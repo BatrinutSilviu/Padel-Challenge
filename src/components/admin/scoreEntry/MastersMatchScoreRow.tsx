@@ -2,10 +2,10 @@ import { useState, useEffect, useRef, type ReactNode } from "react";
 import { trpc } from "../../../trpc";
 import { clearScoreDraft, readScoreDraft, writeScoreDraft } from "./scoreDrafts";
 import { formatChallengerScore, isChallengerMatchScored, type ChallengerMatch, type MatchSet } from "../../../lib/challenger";
-import { checkMastersScore, isValidSet, mastersStage } from "../../../lib/masters";
+import { checkMastersScore, isValidSet, type GroupMatchFormat } from "../../../lib/masters";
 
 type ScoreStatus = "editing" | "confirming" | "saving" | "locked" | "unlock-pending";
-// Up to three columns: set 1, set 2, then the group tiebreak or the knockout's third set.
+// Up to three columns: set 1, set 2, then the tiebreak or the third set.
 type Cells = [string, string][];
 
 export type OnMastersSaved = (matchId: string, team1Score: number, team2Score: number, sets: MatchSet[]) => void;
@@ -50,6 +50,7 @@ function computeInitial(match: ChallengerMatch): { cells: Cells; status: ScoreSt
 // survive a reload, which matters on a phone at the side of the court.
 export function MastersMatchScoreRow({
     match,
+    rules,
     label,
     aside,
     onSaveStart,
@@ -57,13 +58,14 @@ export function MastersMatchScoreRow({
     onSaved,
 }: {
     match: ChallengerMatch;
+    rules: GroupMatchFormat; // see mastersMatchRules
     label: string;
     aside?: ReactNode; // shown at the right of the label, e.g. the court picker
     onSaveStart: () => void;
     onSaveEnd: () => void;
     onSaved: OnMastersSaved;
 }) {
-    const stage = mastersStage(match);
+    const tiebreak = rules === "TWO_SETS_TIEBREAK";
     const isScored = isChallengerMatchScored(match);
     const [cells, setCells] = useState<Cells>(() => computeInitial(match).cells);
     const [status, setStatus] = useState<ScoreStatus>(() => computeInitial(match).status);
@@ -98,7 +100,7 @@ export function MastersMatchScoreRow({
         },
     });
 
-    const check = checkMastersScore(stage, cells);
+    const check = checkMastersScore(rules, cells);
     // The deciding column only appears at one set all (or if something is already in it).
     const n = (v: string) => (/^\d+$/.test(v) ? parseInt(v, 10) : NaN);
     const [s1, s2] = [cells[0].map(n), cells[1].map(n)];
@@ -106,7 +108,7 @@ export function MastersMatchScoreRow({
     const split = firstTwoDone && (s1[0] > s1[1]) !== (s2[0] > s2[1]);
     const showDecider = split || cells[2][0] !== "" || cells[2][1] !== "";
     const columns = showDecider ? 3 : 2;
-    const deciderLabel = stage === "GROUP" ? "Tiebreak" : "Set 3";
+    const deciderLabel = tiebreak ? "Tiebreak" : "Set 3";
 
     function handleChange(col: number, team: 0 | 1, value: string) {
         if (status !== "editing" && status !== "confirming") return;
@@ -155,7 +157,7 @@ export function MastersMatchScoreRow({
         if (status === "locked") return "border-gray-200 bg-gray-50 text-gray-500 cursor-pointer";
         const [a, b] = cells[col].map(n);
         const wonColumn = !isNaN(a) && !isNaN(b) && (team === 0 ? a > b : b > a)
-            && (col === 2 && stage === "GROUP" ? a !== b : isValidSet(a, b));
+            && (col === 2 && tiebreak ? a !== b : isValidSet(a, b));
         if (wonColumn) return "border-[#FF4200] text-[#FF4200] bg-surface";
         return status === "confirming" ? "border-blue-400 text-gray-800 bg-surface" : "border-gray-300 text-gray-700 bg-surface";
     }
@@ -166,7 +168,7 @@ export function MastersMatchScoreRow({
     ];
     const summary = cells
         .slice(0, columns)
-        .map(([a, b], i) => (i === 2 && stage === "GROUP" ? `[${a || "?"}-${b || "?"}]` : `${a || "?"}-${b || "?"}`))
+        .map(([a, b], i) => (i === 2 && tiebreak ? `[${a || "?"}-${b || "?"}]` : `${a || "?"}-${b || "?"}`))
         .join(" ");
 
     return (
