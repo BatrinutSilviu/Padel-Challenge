@@ -18,6 +18,7 @@ import { orderTools, useListOrder } from "../lib/listOrder";
 import { formatCoefficient, useLevelRules } from "../lib/levels";
 import { ListOrderToggle } from "./ListOrderToggle";
 import { ProvisionalNote } from "./ProvisionalNote";
+import { usePageTitle } from "../lib/usePageTitle";
 
 type Tab = "divisions" | "matches" | "players" | "tournaments";
 
@@ -43,6 +44,7 @@ function PartnerInvitations() {
 }
 
 export function HomePage() {
+    usePageTitle();
     const [searchParams, setSearchParams] = useSearchParams();
     const tab = (searchParams.get("tab") as Tab) ?? "divisions";
     const setTab = (t: Tab) => setSearchParams({ tab: t });

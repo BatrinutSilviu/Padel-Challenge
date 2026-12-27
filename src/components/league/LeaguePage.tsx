@@ -11,12 +11,14 @@ import { LeagueStandings, OutcomeLegend } from "./LeagueStandings";
 import { LeagueMatchLine } from "./LeagueMatchLine";
 import { MyAvailabilityCard } from "./MyAvailabilityCard";
 import { LOCALE } from "../../lib/dates";
+import { usePageTitle } from "../../lib/usePageTitle";
 
 const STATUS_LABEL: Record<string, string> = { DRAFT: "Draft", IN_PROGRESS: "Live", COMPLETED: "Completed" };
 
 export function LeaguePage() {
     const { id } = useParams<{ id: string }>();
     const { data: league, isPending, error } = trpc.league.getById.useQuery({ id: id! });
+    usePageTitle(league?.name);
 
     if (isPending) return <Shell><p className="text-muted">Loading…</p></Shell>;
     if (error || !league) return <Shell><p className="text-red-600">League not found.</p></Shell>;

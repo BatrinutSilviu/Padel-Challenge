@@ -1,0 +1,5 @@
+# Private pages aren't blocked here: they answer with noindex (nginx.conf), which search engines must be able to read.
+User-agent: *
+Allow: /
+
+Sitemap: https://padel.activetimisoara.ro/api/sitemap.xml

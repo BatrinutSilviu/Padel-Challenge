@@ -14,6 +14,7 @@ import { SupportContact } from "./SupportContact";
 import { PayTo } from "./PaymentAccounts";
 import { CalendarIcon, PeopleIcon, PinIcon } from "./ui/icons";
 import { ChatJumpLink, TournamentChat } from "./TournamentChat";
+import { usePageTitle } from "../lib/usePageTitle";
 
 export function TournamentPage() {
     const { id } = useParams<{ id: string }>();
@@ -24,6 +25,7 @@ export function TournamentPage() {
         { refetchInterval: query => (query.state.data?.status === "IN_PROGRESS" ? 15_000 : false) },
     );
     const [expandedRound, setExpandedRound] = useState<number | null>(null);
+    usePageTitle(tournament?.name);
 
     if (isPending) return <LoadingPage />;
     if (error || !tournament) return <div className="p-8 text-red-600">Tournament not found.</div>;

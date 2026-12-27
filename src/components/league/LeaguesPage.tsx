@@ -5,8 +5,10 @@ import { useAuth } from "../../contexts/useAuth";
 import { MyAvailabilityCard } from "./MyAvailabilityCard";
 import { formatScheduledAt, formatWeekRange, teamName } from "../../lib/league";
 import { LOCALE } from "../../lib/dates";
+import { usePageTitle } from "../../lib/usePageTitle";
 
 export function LeaguesPage() {
+    usePageTitle("Leagues");
     const { token } = useAuth();
     const { data: leagues, isPending } = trpc.league.list.useQuery();
     const { data: openMatches } = trpc.league.myOpenMatches.useQuery(undefined, { enabled: !!token });
