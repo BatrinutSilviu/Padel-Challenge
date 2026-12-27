@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { trpc } from "../../../trpc";
 import { divisionLabel } from "../../../lib/divisions";
 import { tournamentTypeLabel, tournamentWhen } from "../../../lib/tournaments";
+import { DuplicateButton } from "../DuplicateButton";
 
 // Every tournament, by stage: sign-up sheets first (with who waits to be confirmed), then
 // the ones being played, then the rest.
@@ -53,13 +54,14 @@ export function TournamentsTab() {
                                         </p>
                                     )}
                                 </div>
-                                <div className="flex items-center gap-2 self-start sm:self-auto shrink-0">
+                                <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto sm:shrink-0">
                                     <Link
                                         to={`/admin/tournament/${t.id}`}
                                         className={`inline-flex items-center gap-1.5 text-sm font-medium text-white px-4 py-2 rounded-lg transition-colors ${waiting.length > 0 ? "bg-amber-500 hover:bg-[#d97706]" : "bg-[#0284c7] hover:bg-[#0369a1]"}`}
                                     >
                                         {waiting.length > 0 ? "Confirm sign-ups" : "Manage sign-ups"}
                                     </Link>
+                                    <DuplicateButton tournament={t} />
                                     <DeleteButton onClick={() => handleDelete(t.id, t.name)} />
                                 </div>
                             </div>
@@ -80,7 +82,7 @@ export function TournamentsTab() {
                                 <TournamentNameEditor id={t.id} name={t.name} />
                                 <span className="text-xs text-gray-400 block"><Summary tournament={t} /></span>
                             </div>
-                            <div className="flex items-center gap-2 self-start sm:self-auto shrink-0">
+                            <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto sm:shrink-0">
                                 <Link
                                     to={`/admin/tournament/${t.id}`}
                                     className="inline-flex items-center gap-1.5 text-sm font-medium bg-[#FF4200] text-white px-4 py-2 rounded-lg hover:bg-[#CC3500] transition-colors"
@@ -88,6 +90,7 @@ export function TournamentsTab() {
                                     <PencilIcon />
                                     Enter Scores
                                 </Link>
+                                <DuplicateButton tournament={t} />
                                 <DeleteButton withIcon onClick={() => handleDelete(t.id, t.name)} />
                             </div>
                         </div>
@@ -113,6 +116,7 @@ export function TournamentsTab() {
                                     <PencilIcon />
                                     {t.status === "COMPLETED" ? "Edit scores" : "Enter scores"}
                                 </Link>
+                                <DuplicateButton tournament={t} />
                                 <DeleteButton withIcon onClick={() => handleDelete(t.id, t.name)} />
                             </div>
                         </div>

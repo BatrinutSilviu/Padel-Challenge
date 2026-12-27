@@ -11,6 +11,7 @@ import { ChallengerFormatPicker } from "../ChallengerFormatPicker";
 import { TournamentDetailsEditor } from "../TournamentDetailsInputs";
 import { ChatJumpLink, TournamentChat } from "../../TournamentChat";
 import { TournamentSettingsEditor } from "../TournamentSettingsEditor";
+import { DuplicateButton } from "../DuplicateButton";
 import { useTeamAllocation } from "./useTeamAllocation";
 import { TeamAllocationCard } from "./TeamAllocationCard";
 import { WithdrawalsCard } from "./WithdrawalsCard";
@@ -97,6 +98,7 @@ export function TournamentSignupAdmin({ tournament }: { tournament: TournamentDa
                             {divisionLabel(tournament.division)} · {tournamentTypeLabel(tournament.type)} · {tournamentWhen(tournament)}
                         </span>
                     </div>
+                    <div className="mt-2"><DuplicateButton tournament={tournament} /></div>
                 </div>
 
                 <TournamentSettingsEditor tournament={tournament} />

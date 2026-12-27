@@ -62,3 +62,4 @@ export const BellIcon = (p: IconProps) => (
 export const UserIcon = (p: IconProps) => (
     <Svg {...p}><circle cx="12" cy="8" r="4" /><path d="M4 21a8 8 0 0 1 16 0" /></Svg>
 );
+export const CopyIcon = (p: IconProps) => <Svg {...p}><path d="M8 8V5a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-3M5 8h9a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-9a2 2 0 0 1 2-2Z"/></Svg>;

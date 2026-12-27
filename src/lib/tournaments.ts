@@ -2,6 +2,7 @@ import { RECOMMENDED_MASTERS_FORMAT, mastersFormatNotes, mastersFormatOf, master
 import { challengerFormatNotes } from "./challenger";
 import type { RouterOutputs } from "../backendRouter";
 import { LOCALE } from "./dates";
+import { RETIRED_DIVISION } from "./divisions";
 
 // A tournament as the tournament page loads it (tournament.getById), with its rounds and players.
 export type TournamentData = NonNullable<RouterOutputs["tournament"]["getById"]>;
@@ -210,4 +211,18 @@ export function playerCountError(type: string, count: number, masters?: MastersF
 // Spots still free on a sign-up sheet (only confirmed players take one); null when it has no limit.
 export function spotsLeft(t: { maxPlayers: number | null; _count: { participants: number } }): number | null {
     return t.maxPlayers === null ? null : Math.max(0, t.maxPlayers - t._count.participants);
+}
+
+// The Girls level and its Americano are retired: such a tournament can't be made any more.
+export function isRetiredTournament(t: { type: string; division: number }): boolean {
+    return t.type === "AMERICANO_GIRLS" || t.division === RETIRED_DIVISION;
+}
+
+// The name for a copy of a tournament: ours start with a running number ("#115 Act!ve - …"),
+// so the copy takes the one after the highest used. A name without a number stays as it is.
+export function nextTournamentName(name: string, existing: string[]): string {
+    const number = /^\s*#(\d+)/;
+    if (!number.test(name)) return name;
+    const highest = Math.max(...[name, ...existing].map(n => Number(number.exec(n)?.[1] ?? 0)));
+    return name.replace(number, `#${highest + 1}`);
 }

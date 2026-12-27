@@ -1,6 +1,7 @@
 import { trpc } from "../trpc";
 
 // 7 (Girls) is retired — only kept so its past tournaments still show their division.
+export const RETIRED_DIVISION = 7;
 export const DIVISION_NAMES: Record<number, string> = {
     1: "Level 1", 2: "Level 2", 3: "Level 3", 4: "Level 4", 5: "Level 5", 6: "Beginner", 7: "Girls",
 };

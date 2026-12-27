@@ -11,6 +11,7 @@ import { LoginPage, SessionExpiredModal } from "../AdminAuth";
 import { useAdminSession } from "../useAdminSession";
 import { TournamentSignupAdmin } from "../signupSheet/TournamentSignupAdmin";
 import { TournamentDetailsEditor } from "../TournamentDetailsInputs";
+import { DuplicateButton } from "../DuplicateButton";
 import { TournamentSettingsEditor } from "../TournamentSettingsEditor";
 import { ChatJumpLink, TournamentChat } from "../../TournamentChat";
 import { ChallengerScoreEntry } from "./ChallengerScoreEntry";
@@ -145,6 +146,7 @@ export function AdminScoreEntry() {
                                 View results →
                             </Link>
                         )}
+                        <DuplicateButton tournament={tournament} />
                         {canRecalculate && (
                             <button
                                 onClick={() => { setRecalcSuccess(false); recalculate.mutate({ id: id! }); }}

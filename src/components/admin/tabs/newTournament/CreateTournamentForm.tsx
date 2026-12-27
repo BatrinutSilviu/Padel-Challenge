@@ -1,9 +1,9 @@
 import { useState } from "react";
 import { trpc } from "../../../../trpc";
 import { DIVISION_NAMES, divisionLabel } from "../../../../lib/divisions";
-import { TOURNAMENT_TYPE_LABELS, capacityOptions, isTeamBasedType, tournamentTypeDescription, type ChallengerFormat } from "../../../../lib/tournaments";
-import { RECOMMENDED_MASTERS_FORMAT, mastersAfterGroupsSummary, mastersTeamCount, type MastersFormat } from "../../../../lib/masters";
-import { EMPTY_DETAILS, detailsError, detailsInput } from "../../../../lib/tournamentDetails";
+import { TOURNAMENT_TYPE_LABELS, capacityOptions, challengerFormatOf, isTeamBasedType, tournamentTypeDescription, type ChallengerFormat, type TournamentData } from "../../../../lib/tournaments";
+import { RECOMMENDED_MASTERS_FORMAT, mastersAfterGroupsSummary, mastersFormatOf, mastersTeamCount, type MastersFormat } from "../../../../lib/masters";
+import { EMPTY_DETAILS, detailsError, detailsInput, detailsText } from "../../../../lib/tournamentDetails";
 import { AddPlayerInline } from "../../../AddPlayerInline";
 import { MastersFormatPicker } from "../../MastersFormatPicker";
 import { ChallengerFormatPicker } from "../../ChallengerFormatPicker";
@@ -17,29 +17,66 @@ import { TeamSlotsInput, type TeamSlot } from "./TeamSlotsInput";
 const CREATABLE_TYPES = ["AMERICANO", "CHALLENGER", "TEAM_AMERICANO", "KING_OF_THE_COURT", "MASTERS"] as const;
 type CreatableType = typeof CREATABLE_TYPES[number];
 
-export function CreateTournamentForm({ onCreated, onImport }: { onCreated: () => void; onImport: () => void }) {
-    const [division, setDivision] = useState(1);
-    const [name, setName] = useState("");
-    const [date, setDate] = useState(() => new Date().toISOString().split("T")[0]);
-    const [type, setType] = useState<CreatableType>("AMERICANO");
+// Duplicating: the tournament to start from, and the copy's name.
+type Copy = { of: TournamentData; name: string };
+
+// The form's first values: the usual ones, or another tournament's setup when duplicating it
+// (without its date, players, teams and scores), as a sign-up sheet with the same spots.
+function startingValues(copy: Copy | undefined) {
+    if (!copy) {
+        return {
+            division: 1, name: "", date: new Date().toISOString().split("T")[0], type: "AMERICANO" as CreatableType,
+            details: EMPTY_DETAILS, pointsPerGame: 32, signupMode: false, capacity: 8, numTeams: 4,
+            mastersFormat: RECOMMENDED_MASTERS_FORMAT, challengerFormat: "BRACKETS" as ChallengerFormat, totalRounds: 7,
+        };
+    }
+    const copyOf = copy.of;
+    const type = CREATABLE_TYPES.find(t => t === copyOf.type) ?? "AMERICANO";
+    const mastersFormat = mastersFormatOf(copyOf);
+    const challengerFormat = challengerFormatOf(copyOf);
+    // Tournaments created with their full line-up have no number of spots: go by who played.
+    const spots = copyOf.maxPlayers ?? copyOf.participants.filter(p => p.confirmed).length;
+    const options = capacityOptions(type, challengerFormat);
+    const capacity = type === "MASTERS"
+        ? mastersTeamCount(mastersFormat) * 2
+        : options.find(n => n >= spots) ?? options[options.length - 1];
+    return {
+        // The date is left for the admin to pick: sign-ups open, and players hear of it, on creating.
+        division: copyOf.division, name: copy.name, date: "", type,
+        details: detailsText(copyOf), pointsPerGame: copyOf.pointsPerGame, signupMode: true, capacity,
+        numTeams: isTeamBasedType(type) ? capacity / 2 : 4,
+        mastersFormat, challengerFormat, totalRounds: copyOf.totalRounds ?? 7,
+    };
+}
+
+export function CreateTournamentForm({ onCreated, onImport, copy }: {
+    onCreated: () => void;
+    onImport?: () => void;
+    copy?: Copy;
+}) {
+    const [start] = useState(() => startingValues(copy));
+    const [division, setDivision] = useState(start.division);
+    const [name, setName] = useState(start.name);
+    const [date, setDate] = useState(start.date);
+    const [type, setType] = useState<CreatableType>(start.type);
     // Start/end time and prizes, advertised on the tournament page.
-    const [details, setDetails] = useState(EMPTY_DETAILS);
-    const [pointsPerGame, setPointsPerGame] = useState(32);
+    const [details, setDetails] = useState(start.details);
+    const [pointsPerGame, setPointsPerGame] = useState(start.pointsPerGame);
     const [maxPlayers, setMaxPlayers] = useState(8);
     // Sign-up mode: create the tournament empty and let players claim the spots
     // themselves; the draw is generated later, when an admin starts it.
-    const [signupMode, setSignupMode] = useState(false);
-    const [capacity, setCapacity] = useState(8);
+    const [signupMode, setSignupMode] = useState(start.signupMode);
+    const [capacity, setCapacity] = useState(start.capacity);
     const [selectedIds, setSelectedIds] = useState<string[]>([]);
     const [playerFilter, setPlayerFilter] = useState("");
     // Team formats (Team Americano, Challenger, Masters, King of the Court)
-    const [numTeams, setNumTeams] = useState(4);
-    const [teamSlots, setTeamSlots] = useState<TeamSlot[]>(() => Array.from({ length: 4 }, () => ["", ""]));
-    const [mastersFormat, setMastersFormat] = useState<MastersFormat>(RECOMMENDED_MASTERS_FORMAT);
-    const [challengerFormat, setChallengerFormat] = useState<ChallengerFormat>("BRACKETS");
+    const [numTeams, setNumTeams] = useState(start.numTeams);
+    const [teamSlots, setTeamSlots] = useState<TeamSlot[]>(() => Array.from({ length: start.numTeams }, () => ["", ""]));
+    const [mastersFormat, setMastersFormat] = useState<MastersFormat>(start.mastersFormat);
+    const [challengerFormat, setChallengerFormat] = useState<ChallengerFormat>(start.challengerFormat);
     // King of the Court: the field's text and the last valid number of rounds typed into it.
-    const [totalRounds, setTotalRounds] = useState(7);
-    const [totalRoundsInput, setTotalRoundsInput] = useState("7");
+    const [totalRounds, setTotalRounds] = useState(start.totalRounds);
+    const [totalRoundsInput, setTotalRoundsInput] = useState(String(start.totalRounds));
     const [error, setError] = useState("");
     const [addingPlayer, setAddingPlayer] = useState(false);
 
@@ -122,6 +159,7 @@ export function CreateTournamentForm({ onCreated, onImport }: { onCreated: () =>
         e.preventDefault();
         setError("");
         if (!name.trim()) return setError("Tournament name is required.");
+        if (!date) return setError("Pick a date.");
         const detailsProblem = detailsError(details);
         if (detailsProblem) return setError(detailsProblem);
         const tournament = { name: name.trim(), date, ...detailsInput(details), division };
@@ -161,15 +199,23 @@ export function CreateTournamentForm({ onCreated, onImport }: { onCreated: () =>
     return (
         <form onSubmit={handleSubmit} className="bg-surface rounded-xl border border-gray-200 p-5 sm:p-6 space-y-5 max-w-2xl">
             <div className="flex flex-wrap items-center justify-between gap-2">
-                <h2 className="text-lg font-semibold text-gray-800">Create Tournament</h2>
-                <button
+                <div className="min-w-0">
+                    <h2 className="text-lg font-semibold text-gray-800">{copy ? "Duplicate Tournament" : "Create Tournament"}</h2>
+                    {copy && (
+                        <p className="text-sm text-gray-500 [overflow-wrap:anywhere]">
+                            Copied from {copy.of.name}, without its players. Pick the date and check the rest;
+                            players are only told once you open sign-ups.
+                        </p>
+                    )}
+                </div>
+                {onImport && <button
                     type="button"
                     onClick={onImport}
                     className="inline-flex items-center gap-1.5 text-sm font-medium border border-gray-300 text-gray-600 px-3 py-1.5 rounded-lg hover:border-[#FF4200] hover:text-[#FF4200] transition-colors shrink-0"
                 >
                     <svg className="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5M16.5 12 12 16.5m0 0L7.5 12m4.5 4.5V3"/></svg>
                     Import from Rankedin
-                </button>
+                </button>}
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
