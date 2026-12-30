@@ -70,7 +70,8 @@ Reading (logs, `ps`, `SELECT`, `git log`, `df`) is fine without asking. Running 
 failed GitHub deploy is also allowed (see the `deploy` skill). Ask first, saying exactly what will
 happen, before:
 
-- restarting, stopping or rebuilding containers
+- restarting, stopping or rebuilding containers. Before a planned stop run `active-watchdog pause <minutes>`,
+  or the watchdog starts it again within 5 minutes; `active-watchdog resume` afterwards
 - any database write (`UPDATE`, `DELETE`, `INSERT`, `ALTER`) — and take a backup first:
   `/usr/local/bin/active-backup pre-deploy padel` (checked pg_dump archive in
   `/var/backups/active/pre-deploy/padel/`, restorable with `pg_restore`). **Never run `active-backup`
