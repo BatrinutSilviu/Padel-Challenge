@@ -82,8 +82,9 @@ export function RankingPointsInfo() {
                             </p>
                             <p className="text-xs text-muted">
                                 The <b>level coefficient</b> (0–10) measures skill from match results: beating stronger opponents
-                                raises it more, losing to weaker ones lowers it more. In Americano formats it counts the share of
-                                games won. Each level has a recommended coefficient range; for now it's a guide, not a requirement to sign up.
+                                raises it more, losing to weaker ones lowers it more. Only the win, draw or loss counts,
+                                not the score, and winning more matches than you lose in a tournament never lowers it.
+                                Each level has a recommended coefficient range; for now it's a guide, not a requirement to sign up.
                             </p>
                         </>
                     )}
